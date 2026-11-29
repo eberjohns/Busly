@@ -32,6 +32,7 @@ export const copy = {
   addToHome: 'Add to Home Screen',
 
   // Navigation & menu
+  loadingLabel: 'Loading',
   menuLabel: 'Menu',
   backLabel: 'Back',
   closeLabel: 'Close',

@@ -6,7 +6,7 @@ _Last updated by: engineering team · Phase 1_
 | Phase | Name | Status | PR |
 |---|---|---|---|
 | 0 | Foundation (kit) | ✅ done (kit v2) | – |
-| 1 | Frontend on mock data | ✅ done (ready for PR) | |
+| 1 | Frontend on mock data | 🔍 in review | #1 |
 | 2 | PWA and offline | ⏳ next | |
 | 3 | Supabase ingestion | ⬜ | |
 | 4 | Integration, Vercel deploy, pilot launch (collect-only) | ⬜ | |

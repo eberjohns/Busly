@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiClient } from '../../api/client';
+import { getDevScenario } from '../../api/mockApi';
 import type {
   CatalogueResponse,
   EstimatesResponse,
@@ -36,6 +37,7 @@ import {
   getPreferredStop,
   setPreferredStop,
 } from '../../storage/preferences';
+import { uuid } from '../../storage/uuid';
 import { FeedbackModal } from '../feedback/FeedbackModal';
 import { StopPickerSheet } from '../stop-picker/StopPickerSheet';
 
@@ -55,6 +57,7 @@ export function HomePage() {
     () => getPreferredStop() === null,
   );
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const [estimates, setEstimates] = useState<EstimatesResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,7 +68,7 @@ export function HomePage() {
     null,
   );
 
-  const sessionIdRef = useRef<string>(crypto.randomUUID());
+  const sessionIdRef = useRef<string>(uuid());
   const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set());
   const [answeredIds, setAnsweredIds] = useState<Set<string>>(() => new Set());
@@ -78,22 +81,55 @@ export function HomePage() {
   const loadEstimates = useCallback(async (stopSlug: string) => {
     try {
       const data = await apiClient.getEstimates(stopSlug);
+      const fetchNowMs = Date.now();
       setEstimates(data);
-      setNowMs(Date.now());
-      setSnapshot((prev) => prev ?? createSessionSnapshot(sessionIdRef.current, data));
+      setNowMs(fetchNowMs);
+      setSnapshot(
+        (prev) => prev ?? createSessionSnapshot(sessionIdRef.current, data, fetchNowMs),
+      );
+    } catch {
+      // Keep last estimates if present; otherwise Home renders empty state. No error text.
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void apiClient.getCatalogue().then(setCatalogue);
+    apiClient
+      .getCatalogue()
+      .then(setCatalogue)
+      .catch(() => {
+        // Catalogue is optional on Home; ignore transient failures.
+      });
   }, []);
 
   useEffect(() => {
     setLoading(true);
     void loadEstimates(activeStopSlug);
   }, [activeStopSlug, loadEstimates]);
+
+  // Close header menu on outside tap or Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   // Refresh every ~60s and on visibility/focus
   useEffect(() => {
@@ -171,17 +207,20 @@ export function HomePage() {
     [allVisibleRows, expanded],
   );
 
+  const graceMinutes =
+    import.meta.env.DEV && getDevScenario() === 'feedback' ? -1 : FEEDBACK_GRACE_MINUTES;
+
   const activeFeedbackItem = useMemo(
     () =>
       getNextEligibleFeedbackItem(snapshot, {
         nowMs,
-        graceMinutes: FEEDBACK_GRACE_MINUTES,
+        graceMinutes,
         isVisible,
         isActive: true,
         dismissedIds,
         answeredIds,
       }),
-    [snapshot, nowMs, isVisible, dismissedIds, answeredIds],
+    [snapshot, nowMs, graceMinutes, isVisible, dismissedIds, answeredIds],
   );
 
   const handleSelectStop = (slug: string) => {
@@ -196,16 +235,18 @@ export function HomePage() {
     response: FeedbackResponse,
     reason: FeedbackReason | null,
   ) => {
-    await apiClient.submitFeedback({
-      client_uuid: crypto.randomUUID(),
-      installation_id: getOrCreateInstallationId(),
-      session_id: sessionIdRef.current,
-      estimate_id: item.estimate_id,
-      response,
-      reason,
-    });
-    if (reason !== null) {
-      setAnsweredIds((prev) => new Set(prev).add(item.estimate_id));
+    setAnsweredIds((prev) => new Set(prev).add(item.estimate_id));
+    try {
+      await apiClient.submitFeedback({
+        client_uuid: uuid(),
+        installation_id: getOrCreateInstallationId(),
+        session_id: sessionIdRef.current,
+        estimate_id: item.estimate_id,
+        response,
+        reason,
+      });
+    } catch {
+      // Phase 2 outbox will handle retries; never leave an unhandled rejection.
     }
   };
 
@@ -226,47 +267,49 @@ export function HomePage() {
           {isOffline ? <OfflineChip /> : null}
         </div>
 
-        <button
-          type="button"
-          aria-label={copy.menuLabel}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((o) => !o)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-pill text-primary hover:bg-soft-button"
-        >
-          <MenuIcon className="h-6 w-6" />
-        </button>
-
-        {menuOpen ? (
-          <nav
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
             aria-label={copy.menuLabel}
-            className="absolute right-0 top-12 z-30 w-48 rounded-card bg-surface py-1.5 shadow-card"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-pill text-primary hover:bg-soft-button"
           >
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                setPickerOpen(true);
-              }}
-              className="flex min-h-[44px] w-full items-center px-4 text-left text-sm font-medium text-primary hover:bg-cell"
+            <MenuIcon className="h-6 w-6" />
+          </button>
+
+          {menuOpen ? (
+            <nav
+              aria-label={copy.menuLabel}
+              className="absolute right-0 top-12 z-30 w-48 rounded-card bg-surface py-1.5 shadow-card"
             >
-              {copy.changeStop}
-            </button>
-            <Link
-              to="/team"
-              onClick={() => setMenuOpen(false)}
-              className="flex min-h-[44px] items-center px-4 text-sm font-medium text-primary hover:bg-cell"
-            >
-              {copy.meetTeam}
-            </Link>
-            <Link
-              to="/privacy"
-              onClick={() => setMenuOpen(false)}
-              className="flex min-h-[44px] items-center px-4 text-sm font-medium text-primary hover:bg-cell"
-            >
-              {copy.privacy}
-            </Link>
-          </nav>
-        ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setPickerOpen(true);
+                }}
+                className="flex min-h-[44px] w-full items-center px-4 text-left text-sm font-medium text-primary hover:bg-cell"
+              >
+                {copy.changeStop}
+              </button>
+              <Link
+                to="/team"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-[44px] items-center px-4 text-sm font-medium text-primary hover:bg-cell"
+              >
+                {copy.meetTeam}
+              </Link>
+              <Link
+                to="/privacy"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-[44px] items-center px-4 text-sm font-medium text-primary hover:bg-cell"
+              >
+                {copy.privacy}
+              </Link>
+            </nav>
+          ) : null}
+        </div>
       </header>
 
       <main className="mt-3 flex flex-1 flex-col">
@@ -399,11 +442,14 @@ export function HomePage() {
         onClose={() => setPickerOpen(false)}
       />
 
-      <FeedbackModal
-        item={activeFeedbackItem}
-        onSubmit={handleFeedbackSubmit}
-        onDismiss={handleFeedbackDismiss}
-      />
+      {activeFeedbackItem ? (
+        <FeedbackModal
+          key={activeFeedbackItem.estimate_id}
+          item={activeFeedbackItem}
+          onSubmit={handleFeedbackSubmit}
+          onDismiss={handleFeedbackDismiss}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,6 +1,8 @@
+import { copy } from '../copy';
+
 export function HomeSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading">
+    <div className="space-y-4" aria-busy="true" aria-label={copy.loadingLabel}>
       <div className="grid grid-cols-2 gap-3">
         <div className="h-28 animate-pulse rounded-card bg-tile" />
         <div className="h-28 animate-pulse rounded-card bg-tile" />

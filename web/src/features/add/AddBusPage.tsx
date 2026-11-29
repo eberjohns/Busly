@@ -11,6 +11,7 @@ import { Select } from '../../components/Select';
 import { copy } from '../../copy';
 import { formatCapturedTime } from '../../domain/time';
 import { getOrCreateInstallationId, getPreferredStop } from '../../storage/preferences';
+import { uuid } from '../../storage/uuid';
 
 interface EditLocationState {
   bus_name?: string | null;
@@ -76,7 +77,7 @@ export function AddBusPage() {
 
   const handleUseLocation = () => {
     if (locating) return;
-    if (!('geolocation' in navigator)) {
+    if (!window.isSecureContext || !('geolocation' in navigator)) {
       return;
     }
     setLocating(true);
@@ -107,7 +108,7 @@ export function AddBusPage() {
 
     try {
       const result = await apiClient.submitObservation({
-        client_uuid: crypto.randomUUID(),
+        client_uuid: uuid(),
         installation_id: getOrCreateInstallationId(),
         kind: 'sighting',
         bus_name: trimmedBus.length > 0 ? trimmedBus : null,

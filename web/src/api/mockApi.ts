@@ -113,10 +113,10 @@ export class MockApi implements ApiClient {
         },
         buses: [
           {
-            estimate_id: 'est-fb-past',
+            estimate_id: 'est-fb-soon',
             bus_name: 'KLM Travels',
             destination: 'vadakke',
-            arrival_at: isoOffsetMinutes(nowMs, -7), // Past arrival + grace window -> eligible for feedback
+            arrival_at: isoOffsetMinutes(nowMs, 0.5), // Displayable ("Now") and eligible with dev grace override
           },
           {
             estimate_id: 'est-klm-1',

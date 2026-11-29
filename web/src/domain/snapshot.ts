@@ -1,4 +1,5 @@
 import type { BusEstimate, DestinationSlug, EstimatesResponse } from '../api/types';
+import { computeServerOffsetMs, getMinutesRemaining } from './time';
 
 export interface SnapshotItem {
   estimate_id: string;
@@ -23,17 +24,20 @@ export interface FeedbackEligibilityContext {
 
 /**
  * Creates a page-session snapshot from the first successful estimates response.
- * Deduplicates by estimate_id.
+ * Includes only items displayable at creation time (not expired) and deduplicates by estimate_id.
  */
 export function createSessionSnapshot(
   sessionId: string,
   estimates: EstimatesResponse,
+  nowMs = Date.now(),
 ): SessionSnapshot {
   const seen = new Set<string>();
   const items: SnapshotItem[] = [];
+  const serverOffsetMs = computeServerOffsetMs(estimates.server_time, nowMs);
 
   const addBus = (bus: BusEstimate) => {
     if (seen.has(bus.estimate_id)) return;
+    if (getMinutesRemaining(bus.arrival_at, nowMs, serverOffsetMs) === null) return;
     seen.add(bus.estimate_id);
     items.push({
       estimate_id: bus.estimate_id,
