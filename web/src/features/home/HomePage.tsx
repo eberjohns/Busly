@@ -33,8 +33,17 @@ import {
   getMinutesRemaining,
 } from '../../domain/time';
 import {
+  getCachedCatalogue,
+  getCachedEstimates,
+  saveCachedCatalogue,
+  saveCachedEstimates,
+} from '../../storage/cache';
+import { submitWithOutbox } from '../../storage/outboxStore';
+import {
+  getAnsweredFeedbackIds,
   getOrCreateInstallationId,
   getPreferredStop,
+  markFeedbackAnswered,
   setPreferredStop,
 } from '../../storage/preferences';
 import { uuid } from '../../storage/uuid';
@@ -43,6 +52,15 @@ import { StopPickerSheet } from '../stop-picker/StopPickerSheet';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
+}
+
+function isStandaloneMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  const mediaMatch =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches;
+  return Boolean(nav.standalone) || mediaMatch;
 }
 
 const FEEDBACK_GRACE_MINUTES = 5;
@@ -67,6 +85,10 @@ export function HomePage() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(
     null,
   );
+  const [isInstalled, setIsInstalled] = useState(() => isStandaloneMode());
+  const [browserOffline, setBrowserOffline] = useState(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false,
+  );
 
   const sessionIdRef = useRef<string>(uuid());
   const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
@@ -78,6 +100,12 @@ export function HomePage() {
 
   const activeStopSlug = preferredStop ?? 'college-front-gate';
 
+  useEffect(() => {
+    void getAnsweredFeedbackIds().then((ids) => {
+      if (ids.size > 0) setAnsweredIds(ids);
+    });
+  }, []);
+
   const loadEstimates = useCallback(async (stopSlug: string) => {
     try {
       const data = await apiClient.getEstimates(stopSlug);
@@ -87,8 +115,17 @@ export function HomePage() {
       setSnapshot(
         (prev) => prev ?? createSessionSnapshot(sessionIdRef.current, data, fetchNowMs),
       );
+      if (!data.fromCache) {
+        void saveCachedEstimates(stopSlug, data, fetchNowMs);
+      }
     } catch {
-      // Keep last estimates if present; otherwise Home renders empty state. No error text.
+      const cached = await getCachedEstimates(stopSlug);
+      if (cached) {
+        setEstimates(cached);
+        setNowMs(Date.now());
+      } else {
+        setEstimates(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -97,9 +134,14 @@ export function HomePage() {
   useEffect(() => {
     apiClient
       .getCatalogue()
-      .then(setCatalogue)
+      .then((cat) => {
+        setCatalogue(cat);
+        void saveCachedCatalogue(cat);
+      })
       .catch(() => {
-        // Catalogue is optional on Home; ignore transient failures.
+        void getCachedCatalogue().then((cached) => {
+          if (cached) setCatalogue(cached);
+        });
       });
   }, []);
 
@@ -131,7 +173,7 @@ export function HomePage() {
     };
   }, [menuOpen]);
 
-  // Refresh every ~60s and on visibility/focus
+  // Refresh every ~60s, on visibility/focus, and track online/offline
   useEffect(() => {
     const onVisibleOrFocus = () => {
       const visible = document.visibilityState === 'visible';
@@ -140,6 +182,14 @@ export function HomePage() {
         setNowMs(Date.now());
         void loadEstimates(activeStopSlug);
       }
+    };
+    const onOnline = () => {
+      setBrowserOffline(false);
+      void loadEstimates(activeStopSlug);
+    };
+    const onOffline = () => {
+      setBrowserOffline(true);
+      void loadEstimates(activeStopSlug);
     };
 
     const refreshTimer = window.setInterval(() => {
@@ -154,22 +204,36 @@ export function HomePage() {
 
     document.addEventListener('visibilitychange', onVisibleOrFocus);
     window.addEventListener('focus', onVisibleOrFocus);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
 
     return () => {
       window.clearInterval(refreshTimer);
       window.clearInterval(countdownTimer);
       document.removeEventListener('visibilitychange', onVisibleOrFocus);
       window.removeEventListener('focus', onVisibleOrFocus);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
     };
   }, [activeStopSlug, loadEstimates]);
 
   useEffect(() => {
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
+      if (!isStandaloneMode()) {
+        setInstallPrompt(e as BeforeInstallPromptEvent);
+      }
+    };
+    const onAppInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
   }, []);
 
   const serverOffsetMs = useMemo(
@@ -236,25 +300,33 @@ export function HomePage() {
     reason: FeedbackReason | null,
   ) => {
     setAnsweredIds((prev) => new Set(prev).add(item.estimate_id));
-    try {
-      await apiClient.submitFeedback({
-        client_uuid: uuid(),
-        installation_id: getOrCreateInstallationId(),
-        session_id: sessionIdRef.current,
-        estimate_id: item.estimate_id,
-        response,
-        reason,
-      });
-    } catch {
-      // Phase 2 outbox will handle retries; never leave an unhandled rejection.
-    }
+    void markFeedbackAnswered(item.estimate_id);
+    const clientUuid = uuid();
+    await submitWithOutbox(
+      {
+        client_uuid: clientUuid,
+        type: 'feedback',
+        payload: {
+          client_uuid: clientUuid,
+          installation_id: getOrCreateInstallationId(),
+          session_id: sessionIdRef.current,
+          estimate_id: item.estimate_id,
+          response,
+          reason,
+        },
+        created_at: new Date().toISOString(),
+        attempts: 0,
+        next_attempt_at: 0,
+      },
+      apiClient,
+    );
   };
 
   const handleFeedbackDismiss = (estimateId: string) => {
     setDismissedIds((prev) => new Set(prev).add(estimateId));
   };
 
-  const isOffline = Boolean(estimates?.fromCache);
+  const isOffline = Boolean(estimates?.fromCache) || browserOffline;
 
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-4 pb-3 pt-3">
@@ -419,12 +491,14 @@ export function HomePage() {
         >
           {copy.meetTeam}
         </Link>
-        {installPrompt ? (
+        {installPrompt && !isInstalled ? (
           <>
             <span aria-hidden="true">|</span>
             <button
               type="button"
-              onClick={() => void installPrompt.prompt()}
+              onClick={() => {
+                void installPrompt.prompt().then(() => setInstallPrompt(null));
+              }}
               className="inline-flex min-h-[44px] items-center hover:text-primary"
             >
               {copy.addToHome}

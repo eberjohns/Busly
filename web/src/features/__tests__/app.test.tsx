@@ -4,11 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { App } from '../../App';
 import { copy } from '../../copy';
+import { getDb } from '../../storage/db';
 
-describe('BUSLY Phase 1 app flows', () => {
-  beforeEach(() => {
+describe('BUSLY Phase 1 & 2 app flows', () => {
+  beforeEach(async () => {
     window.localStorage.clear();
     window.history.pushState({}, '', '/');
+    const db = await getDb();
+    await db.clear('outbox');
+    await db.clear('cache');
+    await db.clear('kv');
+    await db.clear('feedback_answered');
   });
 
   afterEach(() => {

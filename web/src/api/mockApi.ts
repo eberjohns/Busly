@@ -1,10 +1,17 @@
-import type { ApiClient, ApiResult, CatalogueResponse, EstimatesResponse } from './types';
+import type {
+  ApiClient,
+  ApiResult,
+  CatalogueResponse,
+  EstimatesResponse,
+  SubmitFeedbackPayload,
+  SubmitObservationPayload,
+} from './types';
 
 export type MockScenario =
   'normal' | 'sparse' | 'empty' | 'offline' | 'queued' | 'rejected' | 'feedback';
 
 export function getDevScenario(): MockScenario {
-  if (!import.meta.env.DEV) return 'normal';
+  if (!import.meta.env.DEV || typeof window === 'undefined') return 'normal';
   const param = new URLSearchParams(window.location.search).get('scenario');
   switch (param) {
     case 'sparse':
@@ -40,26 +47,39 @@ const CATALOGUE: CatalogueResponse = {
 };
 
 function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
+  return new Promise((resolve) => globalThis.setTimeout(resolve, ms));
 }
 
 function isoOffsetMinutes(nowMs: number, minutes: number): string {
   return new Date(nowMs + minutes * 60_000).toISOString();
 }
 
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
 export class MockApi implements ApiClient {
   private readonly getScenario: () => MockScenario;
+  readonly writtenObservations: SubmitObservationPayload[] = [];
+  readonly writtenFeedback: SubmitFeedbackPayload[] = [];
+  private readonly seenClientUuids = new Set<string>();
 
   constructor(getScenario: () => MockScenario = getDevScenario) {
     this.getScenario = getScenario;
   }
 
   async getCatalogue(): Promise<CatalogueResponse> {
+    if (isBrowserOffline()) {
+      throw new Error('Offline');
+    }
     await delay(120);
     return CATALOGUE;
   }
 
   async getEstimates(stopSlug: string): Promise<EstimatesResponse> {
+    if (isBrowserOffline()) {
+      throw new Error('Offline');
+    }
     await delay(220);
     const nowMs = Date.now();
     const scenario = this.getScenario();
@@ -116,7 +136,7 @@ export class MockApi implements ApiClient {
             estimate_id: 'est-fb-soon',
             bus_name: 'KLM Travels',
             destination: 'vadakke',
-            arrival_at: isoOffsetMinutes(nowMs, 0.5), // Displayable ("Now") and eligible with dev grace override
+            arrival_at: isoOffsetMinutes(nowMs, 0.5),
           },
           {
             estimate_id: 'est-klm-1',
@@ -185,20 +205,34 @@ export class MockApi implements ApiClient {
     };
   }
 
-  async submitObservation(): Promise<ApiResult> {
-    await delay(250);
+  async submitObservation(payload: SubmitObservationPayload): Promise<ApiResult> {
+    if (isBrowserOffline()) {
+      throw new Error('Offline');
+    }
+    await delay(200);
     const scenario = this.getScenario();
     if (scenario === 'rejected') {
       return { ok: false, code: 'invalid_payload' };
     }
     if (scenario === 'queued' || scenario === 'offline') {
-      return { ok: true, queued: true };
+      return { ok: false, code: 'server_error' };
     }
-    return { ok: true, queued: false };
+    if (!this.seenClientUuids.has(payload.client_uuid)) {
+      this.seenClientUuids.add(payload.client_uuid);
+      this.writtenObservations.push(payload);
+    }
+    return { ok: true };
   }
 
-  async submitFeedback(): Promise<ApiResult> {
-    await delay(180);
+  async submitFeedback(payload: SubmitFeedbackPayload): Promise<ApiResult> {
+    if (isBrowserOffline()) {
+      throw new Error('Offline');
+    }
+    await delay(150);
+    if (!this.seenClientUuids.has(payload.client_uuid)) {
+      this.seenClientUuids.add(payload.client_uuid);
+      this.writtenFeedback.push(payload);
+    }
     return { ok: true };
   }
 }

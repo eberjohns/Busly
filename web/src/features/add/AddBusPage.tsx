@@ -11,6 +11,8 @@ import { Select } from '../../components/Select';
 import { copy } from '../../copy';
 import { formatCapturedTime } from '../../domain/time';
 import { getOrCreateInstallationId, getPreferredStop } from '../../storage/preferences';
+import { getCachedCatalogue, saveCachedCatalogue } from '../../storage/cache';
+import { submitWithOutbox } from '../../storage/outboxStore';
 import { uuid } from '../../storage/uuid';
 
 interface EditLocationState {
@@ -47,7 +49,17 @@ export function AddBusPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    void apiClient.getCatalogue().then(setCatalogue);
+    apiClient
+      .getCatalogue()
+      .then((cat) => {
+        setCatalogue(cat);
+        void saveCachedCatalogue(cat);
+      })
+      .catch(() => {
+        void getCachedCatalogue().then((cached) => {
+          if (cached) setCatalogue(cached);
+        });
+      });
   }, []);
 
   // Fallback if /edit/:estimateId was opened directly without router state
@@ -107,33 +119,36 @@ export function AddBusPage() {
     const observedAt = new Date().toISOString();
 
     try {
-      const result = await apiClient.submitObservation({
-        client_uuid: uuid(),
-        installation_id: getOrCreateInstallationId(),
-        kind: 'sighting',
-        bus_name: trimmedBus.length > 0 ? trimmedBus : null,
-        destination,
-        stop_slug: stopSlug,
-        observed_at: observedAt,
-        already_on_bus: alreadyOnBus,
-        from_estimate_id: estimateId ?? null,
-        pilot_code: null,
-        ...(geoLocation ?? {}),
-      });
-
-      if (!result.ok) {
-        navigate('/done', {
-          state: { status: 'rejected', retryTo: location.pathname },
-        });
-        return;
-      }
+      const status = await submitWithOutbox(
+        {
+          client_uuid: uuid(),
+          type: 'observation',
+          payload: {
+            client_uuid: uuid(),
+            installation_id: getOrCreateInstallationId(),
+            kind: 'sighting',
+            bus_name: trimmedBus.length > 0 ? trimmedBus : null,
+            destination,
+            stop_slug: stopSlug,
+            observed_at: observedAt,
+            already_on_bus: alreadyOnBus,
+            from_estimate_id: estimateId ?? null,
+            pilot_code: null,
+            ...(geoLocation ?? {}),
+          },
+          created_at: observedAt,
+          attempts: 0,
+          next_attempt_at: 0,
+        },
+        apiClient,
+      );
 
       navigate('/done', {
-        state: { status: result.queued ? 'queued' : 'sent' },
+        state: { status, retryTo: location.pathname },
       });
     } catch {
       navigate('/done', {
-        state: { status: 'rejected', retryTo: location.pathname },
+        state: { status: 'queued', retryTo: location.pathname },
       });
     } finally {
       setSubmitting(false);
