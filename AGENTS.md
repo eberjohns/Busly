@@ -20,7 +20,7 @@ BUSLY is a student-built, mobile-first PWA that shows **estimated** bus arrival 
 - Honest states: when evidence is thin show a neutral "no estimate" state, never invent a number. Cached data shown offline must be visibly marked as not fresh.
 
 ## Stack (do not swap without asking)
-React + Vite + TypeScript (strict) · Tailwind CSS · React Router · `vite-plugin-pwa` (Workbox) · `idb` for IndexedDB · Vitest + Testing Library · Playwright (later) · Supabase (Postgres, Edge Functions in Deno, Auth for admin) · Vercel for hosting · GitHub Actions for CI.
+React + Vite + TypeScript (strict) · Tailwind CSS · React Router · `vite-plugin-pwa` (Workbox) · `idb` for IndexedDB · Vitest + Testing Library · Playwright (later) · Supabase (Postgres, Edge Functions in Deno, Auth for admin) · Cloudflare for hosting · GitHub Actions for CI.
 
 ## Repo layout
 ```
