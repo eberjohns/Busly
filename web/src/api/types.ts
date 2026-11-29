@@ -47,6 +47,7 @@ export interface EstimatesResponse {
   };
   buses: BusEstimate[];
   fromCache?: boolean;
+  fetched_at?: number;
 }
 
 export interface SubmitObservationPayload {

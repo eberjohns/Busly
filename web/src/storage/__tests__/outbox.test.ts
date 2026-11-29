@@ -146,4 +146,16 @@ describe('outbox, cache, pilot, and answered persistence', () => {
     const ids = await getAnsweredFeedbackIds();
     expect(ids.has('est-42')).toBe(true);
   });
+
+  it('returns rejected when saving to IndexedDB fails in submitWithOutbox', async () => {
+    const db = await getDb();
+    const txSpy = vi.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('QuotaExceededError');
+    });
+    const api = new MockApi(() => 'normal');
+
+    const outcome = await submitWithOutbox(makeObsItem('idb-fail-1'), api, 3_000);
+    expect(outcome).toBe('rejected');
+    txSpy.mockRestore();
+  });
 });

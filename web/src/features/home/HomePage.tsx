@@ -78,6 +78,7 @@ export function HomePage() {
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const [estimates, setEstimates] = useState<EstimatesResponse | null>(null);
+  const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [loading, setLoading] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [filter, setFilter] = useState<DestinationFilter>('all');
@@ -110,7 +111,9 @@ export function HomePage() {
     try {
       const data = await apiClient.getEstimates(stopSlug);
       const fetchNowMs = Date.now();
+      const offset = computeServerOffsetMs(data.server_time, fetchNowMs);
       setEstimates(data);
+      setServerOffsetMs(offset);
       setNowMs(fetchNowMs);
       setSnapshot(
         (prev) => prev ?? createSessionSnapshot(sessionIdRef.current, data, fetchNowMs),
@@ -121,10 +124,13 @@ export function HomePage() {
     } catch {
       const cached = await getCachedEstimates(stopSlug);
       if (cached) {
+        const refMs = cached.fetched_at ?? Date.now();
         setEstimates(cached);
+        setServerOffsetMs(computeServerOffsetMs(cached.server_time, refMs));
         setNowMs(Date.now());
       } else {
         setEstimates(null);
+        setServerOffsetMs(0);
       }
     } finally {
       setLoading(false);
@@ -235,11 +241,6 @@ export function HomePage() {
       window.removeEventListener('appinstalled', onAppInstalled);
     };
   }, []);
-
-  const serverOffsetMs = useMemo(
-    () => (estimates ? computeServerOffsetMs(estimates.server_time, nowMs) : 0),
-    [estimates, nowMs],
-  );
 
   const vadakkeTileText = useMemo(() => {
     if (!estimates?.tiles.vadakke) return null;

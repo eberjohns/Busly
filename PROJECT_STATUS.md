@@ -7,7 +7,7 @@ _Last updated by: engineering team · Phase 2_
 |---|---|---|---|
 | 0 | Foundation (kit) | ✅ done (kit v2) | – |
 | 1 | Frontend on mock data | ✅ done | #1 |
-| 2 | PWA and offline | 🔍 in review | |
+| 2 | PWA and offline | 🔍 in review | #2 |
 | 3 | Supabase ingestion | ⏳ next | |
 | 4 | Integration, Cloudflare deploy, pilot launch (collect-only) | ⬜ | |
 | 5 | Estimation v1 (after pilot data) | ⬜ | |
@@ -32,7 +32,7 @@ npm run preview      # preview production build locally
 See `docs/01-decisions.md`. D-15, D-16, D-17, D-21, and D-22 are Locked. Still open: O-03 name, O-04 contact (placeholder for now), O-05 admin sign-in, O-06 privacy text, O-07 feedback grace, O-08 Supabase setup (assistant guides), O-09 stop coordinates.
 
 ## Known issues
-- Lighthouse mobile dev-server run scored 43; re-measure on production build (`npm run build && npm run preview`, D-22).
+_none yet_ (Production Lighthouse mobile on Home: Performance 99, Accessibility 100, Best Practices 96, SEO 100.)
 
 ## Parking lot (ideas out of current scope)
 - "Running late" indicator (needs historical evidence; post-pilot)

@@ -119,12 +119,13 @@ export function AddBusPage() {
     const observedAt = new Date().toISOString();
 
     try {
+      const clientUuid = uuid();
       const status = await submitWithOutbox(
         {
-          client_uuid: uuid(),
+          client_uuid: clientUuid,
           type: 'observation',
           payload: {
-            client_uuid: uuid(),
+            client_uuid: clientUuid,
             installation_id: getOrCreateInstallationId(),
             kind: 'sighting',
             bus_name: trimmedBus.length > 0 ? trimmedBus : null,

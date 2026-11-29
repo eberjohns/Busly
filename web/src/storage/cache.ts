@@ -36,6 +36,7 @@ export async function getCachedEstimates(
     return {
       ...entry.data,
       fromCache: true,
+      fetched_at: entry.fetched_at,
     };
   } catch {
     return null;

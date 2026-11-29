@@ -149,7 +149,11 @@ export async function submitWithOutbox(
   sender: OutboxSender,
   timeoutMs = IMMEDIATE_SEND_TIMEOUT_MS,
 ): Promise<SubmitOutcome> {
-  await enqueueOutboxItem(item);
+  try {
+    await enqueueOutboxItem(item);
+  } catch {
+    return 'rejected';
+  }
 
   const attemptSend = async (): Promise<SubmitOutcome> => {
     try {

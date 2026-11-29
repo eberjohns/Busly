@@ -12,6 +12,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,txt}'],
+        globIgnores: [
+          '**/inter-cyrillic*',
+          '**/inter-greek*',
+          '**/inter-vietnamese*',
+          '**/inter-latin-ext*',
+        ],
       },
       manifest: {
         name: 'BUSLY',

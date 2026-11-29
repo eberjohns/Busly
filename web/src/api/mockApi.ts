@@ -60,12 +60,14 @@ function isBrowserOffline(): boolean {
 
 export class MockApi implements ApiClient {
   private readonly getScenario: () => MockScenario;
+  private readonly baseNowMs: number;
   readonly writtenObservations: SubmitObservationPayload[] = [];
   readonly writtenFeedback: SubmitFeedbackPayload[] = [];
   private readonly seenClientUuids = new Set<string>();
 
-  constructor(getScenario: () => MockScenario = getDevScenario) {
+  constructor(getScenario: () => MockScenario = getDevScenario, baseNowMs = Date.now()) {
     this.getScenario = getScenario;
+    this.baseNowMs = baseNowMs;
   }
 
   async getCatalogue(): Promise<CatalogueResponse> {
@@ -82,6 +84,7 @@ export class MockApi implements ApiClient {
     }
     await delay(220);
     const nowMs = Date.now();
+    const anchorMs = this.baseNowMs;
     const scenario = this.getScenario();
     const stopOffset =
       stopSlug === 'swapna-stop' ? 2 : stopSlug === 'jilla-hospital-stop' ? 4 : 0;
@@ -102,7 +105,7 @@ export class MockApi implements ApiClient {
         tiles: {
           vadakke: {
             estimate_id: 'est-klm-1',
-            arrival_at: isoOffsetMinutes(nowMs, 6 + stopOffset),
+            arrival_at: isoOffsetMinutes(anchorMs, 6 + stopOffset),
           },
           shakthan: null,
         },
@@ -111,7 +114,7 @@ export class MockApi implements ApiClient {
             estimate_id: 'est-klm-1',
             bus_name: 'KLM Travels',
             destination: 'vadakke',
-            arrival_at: isoOffsetMinutes(nowMs, 6 + stopOffset),
+            arrival_at: isoOffsetMinutes(anchorMs, 6 + stopOffset),
           },
         ],
       };
@@ -124,11 +127,11 @@ export class MockApi implements ApiClient {
         tiles: {
           vadakke: {
             estimate_id: 'est-klm-1',
-            arrival_at: isoOffsetMinutes(nowMs, 4 + stopOffset),
+            arrival_at: isoOffsetMinutes(anchorMs, 4 + stopOffset),
           },
           shakthan: {
             estimate_id: 'est-town-1',
-            arrival_at: isoOffsetMinutes(nowMs, 8 + stopOffset),
+            arrival_at: isoOffsetMinutes(anchorMs, 8 + stopOffset),
           },
         },
         buses: [
@@ -136,19 +139,19 @@ export class MockApi implements ApiClient {
             estimate_id: 'est-fb-soon',
             bus_name: 'KLM Travels',
             destination: 'vadakke',
-            arrival_at: isoOffsetMinutes(nowMs, 0.5),
+            arrival_at: isoOffsetMinutes(anchorMs, 0.5),
           },
           {
             estimate_id: 'est-klm-1',
             bus_name: 'KLM Travels',
             destination: 'vadakke',
-            arrival_at: isoOffsetMinutes(nowMs, 4 + stopOffset),
+            arrival_at: isoOffsetMinutes(anchorMs, 4 + stopOffset),
           },
           {
             estimate_id: 'est-town-1',
             bus_name: 'Town Express',
             destination: 'shakthan',
-            arrival_at: isoOffsetMinutes(nowMs, 8 + stopOffset),
+            arrival_at: isoOffsetMinutes(anchorMs, 8 + stopOffset),
           },
         ],
       };
@@ -159,31 +162,31 @@ export class MockApi implements ApiClient {
         estimate_id: 'est-klm-1',
         bus_name: 'KLM Travels',
         destination: 'vadakke' as const,
-        arrival_at: isoOffsetMinutes(nowMs, 4 + stopOffset),
+        arrival_at: isoOffsetMinutes(anchorMs, 4 + stopOffset),
       },
       {
         estimate_id: 'est-town-1',
         bus_name: 'Town Express',
         destination: 'shakthan' as const,
-        arrival_at: isoOffsetMinutes(nowMs, 8 + stopOffset),
+        arrival_at: isoOffsetMinutes(anchorMs, 8 + stopOffset),
       },
       {
         estimate_id: 'est-green-1',
         bus_name: 'Green Line',
         destination: 'vadakke' as const,
-        arrival_at: isoOffsetMinutes(nowMs, 13 + stopOffset),
+        arrival_at: isoOffsetMinutes(anchorMs, 13 + stopOffset),
       },
       {
         estimate_id: 'est-anon-1',
         bus_name: null,
         destination: 'shakthan' as const,
-        arrival_at: isoOffsetMinutes(nowMs, 19 + stopOffset),
+        arrival_at: isoOffsetMinutes(anchorMs, 19 + stopOffset),
       },
       {
         estimate_id: 'est-tb4-1',
         bus_name: 'Test Bus 04',
         destination: 'shakthan' as const,
-        arrival_at: isoOffsetMinutes(nowMs, 25 + stopOffset),
+        arrival_at: isoOffsetMinutes(anchorMs, 25 + stopOffset),
       },
     ];
 
@@ -193,11 +196,11 @@ export class MockApi implements ApiClient {
       tiles: {
         vadakke: {
           estimate_id: 'est-klm-1',
-          arrival_at: isoOffsetMinutes(nowMs, 4 + stopOffset),
+          arrival_at: isoOffsetMinutes(anchorMs, 4 + stopOffset),
         },
         shakthan: {
           estimate_id: 'est-town-1',
-          arrival_at: isoOffsetMinutes(nowMs, 8 + stopOffset),
+          arrival_at: isoOffsetMinutes(anchorMs, 8 + stopOffset),
         },
       },
       buses,

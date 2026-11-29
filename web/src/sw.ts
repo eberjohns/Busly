@@ -1,7 +1,12 @@
 import { clientsClaim } from 'workbox-core';
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import {
+  cleanupOutdatedCaches,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+} from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { apiClient } from './api/client';
-import { flushOutbox, OUTBOX_SYNC_TAG } from './storage/outboxStore';
+import { flushOutbox, listOutboxItems, OUTBOX_SYNC_TAG } from './storage/outboxStore';
 
 interface PrecacheEntry {
   url: string;
@@ -34,9 +39,24 @@ cleanupOutdatedCaches();
 // App shell only — API responses are cached in IndexedDB, never in the SW.
 precacheAndRoute(self.__WB_MANIFEST);
 
+// Serve precached /index.html for SPA navigations offline (exclude /api and file extensions).
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
+    denylist: [/^\/api\//, /\/[^/?]+\.[^/]+$/],
+  }),
+);
+
 swGlobal.addEventListener('sync', (event) => {
   const syncEvent = event as SyncEventLike;
   if (syncEvent.tag === OUTBOX_SYNC_TAG) {
-    syncEvent.waitUntil(flushOutbox(apiClient));
+    syncEvent.waitUntil(
+      (async () => {
+        await flushOutbox(apiClient);
+        const remaining = await listOutboxItems();
+        if (remaining.length > 0) {
+          throw new Error('Outbox still has pending items');
+        }
+      })(),
+    );
   }
 });

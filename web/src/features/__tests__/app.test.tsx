@@ -135,4 +135,102 @@ describe('BUSLY Phase 1 & 2 app flows', () => {
       }),
     );
   });
+
+  it('advances countdown by 5 min with no refetch when clock advances', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const t0 = Date.parse('2026-11-29T08:00:00Z');
+    vi.setSystemTime(t0);
+    window.localStorage.setItem('busly:preferred_stop', 'college-front-gate');
+
+    vi.spyOn(apiClient, 'getEstimates').mockResolvedValueOnce({
+      server_time: '2026-11-29T08:00:00Z',
+      generated_at: '2026-11-29T08:00:00Z',
+      tiles: {
+        vadakke: { estimate_id: 'e-1', arrival_at: '2026-11-29T08:04:00Z' },
+        shakthan: { estimate_id: 'e-2', arrival_at: '2026-11-29T08:08:00Z' },
+      },
+      buses: [
+        {
+          estimate_id: 'e-1',
+          bus_name: 'KLM Travels',
+          destination: 'vadakke',
+          arrival_at: '2026-11-29T08:04:00Z',
+        },
+        {
+          estimate_id: 'e-2',
+          bus_name: 'Town Express',
+          destination: 'shakthan',
+          arrival_at: '2026-11-29T08:08:00Z',
+        },
+      ],
+    });
+
+    render(<App />);
+    expect(await screen.findByText('KLM Travels')).toBeInTheDocument();
+    expect(screen.getAllByText('4 min')).toHaveLength(2);
+    expect(screen.getAllByText('8 min')).toHaveLength(2);
+
+    // Advance clock 5 min (in 30s steps? No, setSystemTime + advanceTimersByTime(30_000) triggers the 30s countdown interval without firing 60s refetch if we only advance 30s after setSystemTime, or spy rejects!)
+    vi.setSystemTime(t0 + 5 * 60_000);
+    vi.advanceTimersByTime(30_000);
+
+    await waitFor(() => {
+      expect(screen.queryByText('KLM Travels')).not.toBeInTheDocument();
+    });
+    expect(screen.getAllByText('3 min')).toHaveLength(2);
+    vi.useRealTimers();
+  });
+
+  it('computes offline countdowns from cached fetched_at and drops expired > 60 min cache', async () => {
+    const t0 = Date.parse('2026-11-29T08:00:00Z');
+    const fetchedAt = t0;
+    const { saveCachedEstimates } = await import('../../storage/cache');
+    await saveCachedEstimates(
+      'college-front-gate',
+      {
+        server_time: '2026-11-29T08:00:00Z',
+        generated_at: '2026-11-29T08:00:00Z',
+        tiles: {
+          vadakke: { estimate_id: 'e-1', arrival_at: '2026-11-29T08:10:00Z' },
+          shakthan: { estimate_id: 'e-2', arrival_at: '2026-11-29T08:40:00Z' },
+        },
+        buses: [
+          {
+            estimate_id: 'e-1',
+            bus_name: 'KLM Travels',
+            destination: 'vadakke',
+            arrival_at: '2026-11-29T08:10:00Z',
+          },
+          {
+            estimate_id: 'e-2',
+            bus_name: 'Town Express',
+            destination: 'shakthan',
+            arrival_at: '2026-11-29T08:40:00Z',
+          },
+        ],
+      },
+      fetchedAt,
+    );
+
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // 30 minutes later, offline
+    vi.setSystemTime(t0 + 30 * 60_000);
+    window.localStorage.setItem('busly:preferred_stop', 'college-front-gate');
+    vi.spyOn(apiClient, 'getEstimates').mockRejectedValue(new Error('Offline'));
+
+    const { unmount } = render(<App />);
+    expect(await screen.findByText('Offline')).toBeInTheDocument();
+    // 8:10 is expired at 8:30; 8:40 has 10 min remaining
+    expect(screen.queryByText('KLM Travels')).not.toBeInTheDocument();
+    expect(screen.getByText('Town Express')).toBeInTheDocument();
+    expect(screen.getAllByText('10 min')).toHaveLength(2);
+    unmount();
+
+    // 61 minutes later -> cache expired (> 60 min) -> "—" and "No buses yet"
+    vi.setSystemTime(t0 + 61 * 60_000);
+    render(<App />);
+    expect(await screen.findByText('No buses yet')).toBeInTheDocument();
+    expect(screen.getAllByText('—')).toHaveLength(2);
+    vi.useRealTimers();
+  });
 });
