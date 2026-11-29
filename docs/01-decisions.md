@@ -22,16 +22,13 @@ This file **overrides the SRS** where they differ. Add new decisions here with t
 | D-13 | **No public counts.** No report counts, "x people reported", confidence labels or validation jargon on student screens. |
 | D-14 | **Offline.** Reports and feedback go to an IndexedDB outbox, retry with backoff, and are idempotent via client UUID. The confirmation screen distinguishes "sent" from "will send when online" in one short line. Offline cached data is visibly marked. |
 | D-15 | **Row edit button = prefilled sighting.** Tapping the pencil on an Upcoming row opens the Add form prefilled from that row (bus, destination, stop). Submitting creates a **new sighting** linked to the row (`from_estimate_id`); the original is never overwritten. This doubles as the one-tap "I saw it too" flow. It replaces the SRS "revision" model, so no `observation_revisions` table is needed. |
+| D-16 | **Hosting: Cloudflare for the frontend** (Workers static assets or Pages, whichever Cloudflare's current docs recommend; record the choice in `docs/deploy.md`). Git-connected builds, preview URL per branch/PR, production from `main`. Vercel is not used. |
 | D-17 | **Form label for the stop field** is "Seen at" (the mockup says "Boarding Stop", which blurs D-04). First-load picker label is "Where do you board?". |
 | D-18 | **No predefined route data.** Route order and inter-stop travel times are not collected from users and not seeded. Stops are a simple admin-editable list (initial: College Front Gate, Swapna Stop, Jilla Hospital Stop). The bus catalogue starts empty/small and grows from reports; unknown names are stored as typed and merged into aliases later by an admin. Travel offsets between stops, if ever used, are **learned from data**. |
 | D-19 | **Test data is fictional and isolated.** `supabase/seed/test-catalogue.json` (clearly marked TEST) is for local/staging only and is never loaded into production. |
 | D-20 | **Pilot runs on the real hosted system.** Pilot members open a private link `/?pilot=<code>` once; the code is stored locally and sent with their reports so they are tagged `source='pilot'` (D-12). No visible UI difference. The first pilot phase is **collect-only**: estimates stay hidden ("—") until Estimation v1 is calibrated on real data. |
-
-## Proposed (confirm with project manager)
-
-| ID | Decision |
-|---|---|
-| D-16 | **Hosting: Vercel** for the frontend (preview per PR + production). Supabase guided step by step by the project manager's assistant when Phase 3 starts. |
+| D-21 | **Feedback = exactly one send per prompt.** Yes sends `{yes}`; No sends `{no}`; a reason chip sends `{no, reason}`. Each closes the prompt and marks that estimate answered (persisted across reloads once storage exists). |
+| D-22 | **Performance is measured on the production build only** (`npm run build && npm run preview`, or the deployed preview URL), never the dev server. Lighthouse mobile, Home screen. Targets: Performance >= 90, Accessibility >= 90; initial JS <= 150 KB gzipped (placeholder budget). |
 
 ## Open (need an answer)
 

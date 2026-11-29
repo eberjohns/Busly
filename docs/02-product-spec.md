@@ -61,7 +61,7 @@ No helper paragraphs. In edit mode, bus/destination/stop are prefilled from the 
 | Rejected (malformed / server error that will not retry) | "Couldn't submit", "Please try again.", **Try again** |
 
 ## Feedback prompt (modal / bottom sheet)
-Shown over the current page. Content: title "Did this bus arrive?", subtitle "KLM Travels · Vadakke Stand", close (X), **Yes** / **No** large buttons, then "Something incorrect?" with four chips: Wrong timing · Wrong destination · Didn't stop · Wasn't waiting. A **Dismiss** link at the bottom. Choosing Yes/No sends immediately; a chip afterwards adds a reason (reasons are optional). Only one prompt at a time. Rules in `docs/03-architecture.md` §Feedback.
+Shown over the current page. Content: title "Did this bus arrive?", subtitle "KLM Travels · Vadakke Stand", close (X), **Yes** / **No** large buttons, then "Something incorrect?" with four chips: Wrong timing · Wrong destination · Didn't stop · Wasn't waiting. A **Dismiss** link at the bottom. Single-send per prompt (D-21): choosing **Yes** sends `{yes}`, choosing **No** sends `{no}`, and choosing a reason chip sends `{no, reason}`; each closes the prompt and marks that estimate answered. Only one prompt at a time. Rules in `docs/03-architecture.md` §Feedback.
 
 ## Meet the Team `/team`
 Bus icon, **BUSLY**, tagline "Smarter Bus Info. Together.", line "A student initiative to make college commute easier.", one transparency line (D-09), **Contact Us** button (placeholder target until O-04), footer "B.Tech CSE Batch '27". Link to Privacy.

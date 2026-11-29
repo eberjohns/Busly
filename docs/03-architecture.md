@@ -71,7 +71,7 @@ Never includes counts, scores, evidence or raw observations. Client computes `mi
 ## Feedback (visibility-aware, snapshot-based)
 1. On first successful load of a **page session**, store a snapshot: `[{estimate_id, arrival_at, bus label, destination}]` and a random `session_id`.
 2. A snapshot item becomes eligible when `now > arrival_at + graceMinutes` (config, default placeholder 5 min) **and** `document.visibilityState === "visible"` **and** the page is active (recent interaction or focus).
-3. Show **one** prompt at a time. Dismiss suppresses that item for the session. Answered items are never asked again (persist ids).
+3. Show **one** prompt at a time. Dismiss suppresses that item for the session. Feedback is single-send per prompt (D-21): **Yes** sends `{yes}`, **No** sends `{no}`, and a reason chip sends `{no, reason}`; each closes the prompt and marks the estimate answered (never asked again; persist ids).
 4. Never prompt for items not in the snapshot. Feedback references the snapshot's `estimate_id`, not "the latest bus record".
 5. "Wasn't waiting" is a valid neutral answer; it is never counted as "the bus did not arrive".
 
@@ -89,7 +89,7 @@ Opening `/?pilot=<code>` stores the code in localStorage and strips it from the 
 The Add form has one pin icon next to "Seen at". Tapping it calls `navigator.geolocation.getCurrentPosition` once (no watch, no background). On success: round to 4 decimals, send `lat/lng/accuracy_m`, show a small check on the icon. On denial or failure: do nothing visible. Never request location on load or when viewing buses. A stop selection is still the primary signal.
 
 ## Hosting (D-16)
-Frontend on **Vercel**: `web/` as project root, Vite build, SPA rewrite to `index.html` (`vercel.json`), preview deployment per PR, production from `main`. `VITE_*` variables set in Vercel; server secrets only in Supabase.
+Frontend on **Cloudflare** (Workers static assets or Pages, recorded in `docs/deploy.md`): `web/` as project root, Vite build output `web/dist`, SPA fallback via `web/wrangler.jsonc` (`assets.directory "./dist"`, `assets.not_found_handling "single-page-application"`), headers via `web/public/_headers`, preview URL per branch/PR, production from `main`. `VITE_*` variables set in the Cloudflare dashboard; server secrets only in Supabase.
 
 ## Environments
-`dev` (local Supabase CLI) · `staging` (Vercel preview + test Supabase project, may hold test data) · `production` (real pilot and public data; **no test seed**). Migrations versioned in `supabase/migrations`. Backups configured and a restore tested before launch.
+`dev` (local Supabase CLI) · `staging` (Cloudflare preview + test Supabase project, may hold test data) · `production` (real pilot and public data; **no test seed**). Migrations versioned in `supabase/migrations`. Backups configured and a restore tested before launch.
