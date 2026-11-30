@@ -19,6 +19,3 @@ Student-built, mobile-first PWA that shows **estimated** bus arrivals near St. T
 
 ## Stack
 React + Vite + TypeScript PWA · Tailwind · Supabase (Postgres + Edge Functions) · Cloudflare · GitHub Actions.
-
-## Working agreement
-One branch and one pull request per phase; plan before code; docs updated with every change.
