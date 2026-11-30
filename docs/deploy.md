@@ -13,9 +13,9 @@ Frontend hosting uses **Cloudflare Workers static assets** (per `D-16`), connect
   - `Permissions-Policy: geolocation=(self)`
 - **Environment variables:** `VITE_*` variables are configured in the Cloudflare dashboard (preview vs production). Server secrets (`SUPABASE_SERVICE_ROLE_KEY`, `INSTALLATION_HASH_PEPPER`, `PILOT_CODE`) live only in Supabase Edge Function secrets.
 
-## Environments
-- **Preview:** Automatic preview URL per branch / PR.
-- **Production:** Deployed from `main`.
+## Environments & Commands
+- **Preview (Worker Previews):** Every non-`main` branch deploys via `npx wrangler preview` (inside `web/`). Preview URLs are public and follow `<branch>-busly-web.<account-subdomain>.workers.dev`.
+- **Production:** `main` deploys via `npx wrangler deploy` (inside `web/`).
 
 ## Rollback
 In the Cloudflare dashboard under **Deployments**, select the previous known-good deployment and choose **Rollback to this deployment** (or revert the commit on `main` and let Git-connected builds redeploy).
