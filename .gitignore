@@ -12,5 +12,7 @@ playwright-report/
 test-results/
 supabase/.branches/
 supabase/.temp/
+supabase/functions/.env
+supabase/functions/.env.local
 .wrangler/
 *.tsbuildinfo
