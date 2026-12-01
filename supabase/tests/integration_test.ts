@@ -20,8 +20,21 @@ const ALL_TABLES = [
   'audit_events',
 ];
 
-Deno.test('RLS: anon SELECT and INSERT fail on every table', async () => {
-  assert(ANON_KEY, 'SUPABASE_ANON_KEY is required');
+Deno.test('RLS: service_role can select destinations while anon SELECT and INSERT fail on every table', async () => {
+  assert(
+    ANON_KEY && SERVICE_KEY,
+    'SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY required',
+  );
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const destRes = await admin.from('destinations').select('slug, name');
+  assertEquals(destRes.error, null);
+  assert(
+    (destRes.data?.length ?? 0) >= 2,
+    'Expected seeded destinations for service_role',
+  );
+
   const anon = createClient(SUPABASE_URL, ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });

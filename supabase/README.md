@@ -65,12 +65,15 @@ openssl rand -hex 32   # use for INSTALLATION_HASH_PEPPER
 openssl rand -hex 16   # use for PILOT_CODE
 ```
 
-Run these commands for **STAGING** (replace `<staging-project-ref>` and secret values):
+Run these commands for **STAGING** (replace `<staging-project-ref>` and secret values;
+`db push --remote` applies `20261201000003_service_role_grants.sql`, which explicitly
+grants `public` schema/table/sequence privileges to `service_role` while keeping
+`anon`/`authenticated` revoked):
 
 ```bash
 npx supabase@3.4.0 login
 npx supabase@3.4.0 link --project-ref <staging-project-ref>
-npx supabase@3.4.0 db push
+npx supabase@3.4.0 db push --remote
 npx supabase@3.4.0 secrets set INSTALLATION_HASH_PEPPER=<your-pepper> PILOT_CODE=<your-pilot-code>
 # Optional override if your project uses the new sb_secret_... keys
 # (secrets starting with SUPABASE_ cannot be set via `secrets set`):
