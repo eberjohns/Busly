@@ -85,8 +85,8 @@ export const copy = {
   teamTransparency:
     "Student reports help keep this accurate. We don't collect names or contact details.",
   contactUs: 'Contact Us',
-  contactSoon: 'Contact details will be added before public launch.',
-  batch: "B.Tech CSE Batch '27",
+  contactSoon: 'Not we, us - SEN.',
+  batch: "B.Sc Computer Science 24' Batch",
 
   // Privacy (placeholder until O-06)
   privacyTitle: 'Privacy',
