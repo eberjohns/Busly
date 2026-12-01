@@ -1,9 +1,29 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+function requireSupabaseEnvInProd(): Plugin {
+  return {
+    name: 'require-supabase-env-in-prod',
+    configResolved(config) {
+      if (config.command !== 'build') return;
+      const env = loadEnv(config.mode, config.root, 'VITE_');
+      const useMock = env.VITE_USE_MOCK_API ?? process.env.VITE_USE_MOCK_API;
+      const url = env.VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
+      const key = env.VITE_SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY;
+      if (useMock !== 'true' && (!url?.trim() || !key?.trim())) {
+        throw new Error(
+          'Production build requires VITE_USE_MOCK_API=true or both VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY',
+        );
+      }
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
+    requireSupabaseEnvInProd(),
     react(),
     VitePWA({
       strategies: 'injectManifest',

@@ -92,7 +92,8 @@ export const copy = {
   privacyTitle: 'Privacy',
   privacyPoints: [
     'No accounts, names, phone numbers, or emails are collected.',
-    'Location is optional and only requested when you tap the pin icon next to "Seen at". When granted, rounded coordinates are stored with your sighting.',
-    'Your preferred boarding stop is saved locally on your device.',
+    'A random device ID is saved locally and stored on the server only as a one-way hash. Your preferred boarding stop stays on your device.',
+    'Location is optional and only requested when you tap the pin icon next to "Seen at" (rounded coordinates stored with your sighting).',
+    'Reports are kept for service analysis. Hosting providers may log technical details such as IP addresses for security.',
   ],
 } as const;

@@ -25,6 +25,8 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+        env:
+          VITE_USE_MOCK_API: 'true'
 
   supabase:
     runs-on: ubuntu-latest
@@ -33,6 +35,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno fmt --check supabase/
-      - run: deno lint supabase/
-      - run: deno test --config supabase/deno.json --allow-env supabase/functions/_shared/unit_test.ts
+      - run: deno fmt --check --config supabase/deno.json supabase/
+      - run: deno lint --config supabase/deno.json supabase/
+      - run: deno test --config supabase/deno.json --allow-env --allow-read supabase/functions/_shared/unit_test.ts

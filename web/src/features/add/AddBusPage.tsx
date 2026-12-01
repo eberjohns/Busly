@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { apiClient } from '../../api/client';
+import { FALLBACK_CATALOGUE } from '../../api/fallbackCatalogue';
 import type { CatalogueResponse, DestinationSlug } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Checkbox } from '../../components/Checkbox';
@@ -77,13 +78,10 @@ export function AddBusPage() {
 
   const stopOptions = useMemo(
     () =>
-      (
-        catalogue?.stops ?? [
-          { slug: 'college-front-gate', name: 'College Front Gate' },
-          { slug: 'swapna-stop', name: 'Swapna Stop' },
-          { slug: 'jilla-hospital-stop', name: 'Jilla Hospital Stop' },
-        ]
-      ).map((s) => ({ value: s.slug, label: s.name })),
+      (catalogue ?? FALLBACK_CATALOGUE).stops.map((s) => ({
+        value: s.slug,
+        label: s.name,
+      })),
     [catalogue],
   );
 

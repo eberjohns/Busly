@@ -85,7 +85,7 @@ create table audit_events (
 
 ## Rules
 - **Idempotency:** `client_uuid` unique; a duplicate returns `ok` and writes nothing.
-- **Daily limit:** count rows per `installation_hash` where `received_at_server` falls in the same IST calendar day; the 9th and later are stored with `eligible=false, exclusion_reason='over_daily_limit'` (D-06).
+- **Daily limit:** count rows per `installation_hash` where `received_at_server` falls in the same IST calendar day; the 9th and later (`daily_limit = 8` for public, `pilot_daily_limit = 60` for `source='pilot'`) are stored with `eligible=false, exclusion_reason='over_daily_limit'` (D-06).
 - **Never delete** rejected/over-limit/outlier rows; mark them.
 - **Seed (production):** destinations (2 rows) and the three initial stops from `docs/catalogue.md`. **No buses** are seeded in production (D-18).
 - **Seed (local/staging only):** `supabase/seed/test-catalogue.json` fictional buses and generated test observations (D-19). Guard the loader so it refuses to run against production.
