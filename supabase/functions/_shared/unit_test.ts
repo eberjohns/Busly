@@ -99,7 +99,12 @@ Deno.test('submit-observation handler covers valid, missing pepper, malformed, f
     lookupBusByNormalizedName: (norm: string) =>
       Promise.resolve(norm === 'klm travels' ? 'bus-uuid-1' : null),
     getConfig: () =>
-      Promise.resolve({ dailyLimit: 8, futureToleranceMin: 5, maxReportAgeHours: 12 }),
+      Promise.resolve({
+        dailyLimit: 8,
+        pilotDailyLimit: 60,
+        futureToleranceMin: 5,
+        maxReportAgeHours: 12,
+      }),
     ingestObservation: (params: Record<string, unknown>) => {
       ingested.push(params);
       return Promise.resolve({ error: null });
@@ -175,6 +180,7 @@ Deno.test('submit-observation handler covers valid, missing pepper, malformed, f
   assertEquals(ingested[0]?.p_stop_id, null);
   assertEquals(ingested[0]?.p_bus_id, null);
   assertEquals(ingested[0]?.p_source, 'pilot');
+  assertEquals(ingested[0]?.p_daily_limit, 60);
 
   // Unknown stop with valid timestamp + wrong pilot_code -> 200, unknown_stop, public
   const resUnknownStop = await handler(
@@ -199,6 +205,7 @@ Deno.test('submit-observation handler covers valid, missing pepper, malformed, f
   assertEquals(ingested[1]?.p_exclusion_reason, 'unknown_stop');
   assertEquals(ingested[1]?.p_submitted_bus_name, null);
   assertEquals(ingested[1]?.p_source, 'public');
+  assertEquals(ingested[1]?.p_daily_limit, 8);
 });
 
 Deno.test('submit-feedback and get-catalogue handlers', async () => {

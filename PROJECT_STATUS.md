@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated by: engineering team · Phase 2_
+_Last updated by: engineering team · Phase 4_
 
 ## Phase tracker
 | Phase | Name | Status | PR |
@@ -9,7 +9,7 @@ _Last updated by: engineering team · Phase 2_
 | 1 | Frontend on mock data | ✅ done | #1 |
 | 2 | PWA and offline | ✅ done | #2 |
 | 3 | Supabase ingestion | ✅ done | #3 |
-| 4 | Integration, Cloudflare deploy, pilot launch (collect-only) | 🔍 in review | |
+| 4 | Integration, Cloudflare deploy, pilot launch (collect-only) | 🔍 in review | #4 |
 | 5 | Estimation v1 (after pilot data) | ⏳ next | |
 | 6 | Feedback | ⬜ | |
 | 7 | Admin dashboard | ⬜ | |

@@ -15,15 +15,17 @@ export interface SupabaseApiConfig {
   collectOnly?: boolean;
 }
 
-async function fetchWithTimeout(
+async function fetchJsonWithTimeout<T>(
   url: string,
   init: RequestInit,
+  parse: (res: Response) => Promise<T>,
   timeoutMs = REQUEST_TIMEOUT_MS,
-): Promise<Response> {
+): Promise<T> {
   const controller = new AbortController();
   const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    const res = await fetch(url, { ...init, signal: controller.signal });
+    return await parse(res);
   } finally {
     globalThis.clearTimeout(timer);
   }
@@ -45,16 +47,29 @@ export class SupabaseApi implements ApiClient {
   }
 
   async getCatalogue(): Promise<CatalogueResponse> {
-    const res = await fetchWithTimeout(this.fnUrl('get-catalogue'), {
-      method: 'GET',
-      headers: {
-        apikey: this.anonKey,
+    return await fetchJsonWithTimeout(
+      this.fnUrl('get-catalogue'),
+      {
+        method: 'GET',
+        headers: {
+          apikey: this.anonKey,
+        },
       },
-    });
-    if (!res.ok) {
-      throw new Error(`get-catalogue failed (${res.status})`);
-    }
-    return (await res.json()) as CatalogueResponse;
+      async (res) => {
+        if (!res.ok) {
+          throw new Error(`get-catalogue failed (${res.status})`);
+        }
+        const data = (await res.json()) as Partial<CatalogueResponse> | null;
+        if (!data || !Array.isArray(data.destinations) || !Array.isArray(data.stops)) {
+          throw new Error('get-catalogue returned invalid shape');
+        }
+        return {
+          destinations: data.destinations,
+          stops: data.stops,
+          buses: Array.isArray(data.buses) ? data.buses : [],
+        };
+      },
+    );
   }
 
   async getEstimates(): Promise<EstimatesResponse> {
@@ -80,32 +95,44 @@ export class SupabaseApi implements ApiClient {
 
   private async postFn(name: string, payload: unknown): Promise<ApiResult> {
     try {
-      const res = await fetchWithTimeout(this.fnUrl(name), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: this.anonKey,
+      return await fetchJsonWithTimeout<ApiResult>(
+        this.fnUrl(name),
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: this.anonKey,
+          },
+          body: JSON.stringify(payload),
         },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.status === 400) {
-        try {
-          const body = (await res.json()) as { ok?: boolean; code?: string };
-          if (body.code === 'invalid_payload') {
-            return { ok: false, code: 'invalid_payload' };
+        async (res) => {
+          if (res.status === 400) {
+            try {
+              const body = (await res.json()) as { ok?: boolean; code?: string };
+              if (body.code === 'invalid_payload') {
+                return { ok: false, code: 'invalid_payload' };
+              }
+            } catch {
+              // Malformed error body -> treat as retryable server_error
+            }
+            return { ok: false, code: 'server_error' };
           }
-        } catch {
-          // Malformed error body -> treat as retryable server_error
-        }
-        return { ok: false, code: 'server_error' };
-      }
 
-      if (res.ok) {
-        return { ok: true };
-      }
+          if (res.ok) {
+            try {
+              const body = (await res.json()) as { ok?: boolean } | null;
+              if (body && body.ok === true) {
+                return { ok: true };
+              }
+            } catch {
+              // Non-JSON 2xx (e.g. HTML) -> treat as retryable server_error
+            }
+            return { ok: false, code: 'server_error' };
+          }
 
-      return { ok: false, code: 'server_error' };
+          return { ok: false, code: 'server_error' };
+        },
+      );
     } catch {
       return { ok: false, code: 'server_error' };
     }

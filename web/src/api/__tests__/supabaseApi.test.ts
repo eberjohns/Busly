@@ -28,7 +28,9 @@ describe('SupabaseApi', () => {
   it('sends exact headers and contract fixtures for observation and feedback', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      .mockImplementation(() =>
+        Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 })),
+      );
     const api = new SupabaseApi({
       baseUrl: 'https://example.supabase.co/',
       anonKey: 'sb_publishable_test',
@@ -96,6 +98,33 @@ describe('SupabaseApi', () => {
       ok: false,
       code: 'server_error',
     });
+
+    // 200 with HTML body -> retryable server_error
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('<html><body>Bad Gateway</body></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+    expect(await api.submitObservation(obsFixture as SubmitObservationPayload)).toEqual({
+      ok: false,
+      code: 'server_error',
+    });
+
+    // 200 with { ok: false } -> retryable server_error
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ ok: false }), { status: 200 }),
+    );
+    expect(await api.submitObservation(obsFixture as SubmitObservationPayload)).toEqual({
+      ok: false,
+      code: 'server_error',
+    });
+
+    // getCatalogue with invalid shape throws
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ wrong: true }), { status: 200 }),
+    );
+    await expect(api.getCatalogue()).rejects.toThrow('invalid shape');
   });
 
   it('aborts requests after 8 seconds and returns retryable server_error', async () => {

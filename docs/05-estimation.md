@@ -31,7 +31,7 @@ Each tile = earliest published estimate for that destination at the viewing stop
 Stored, not used in v1 (D-05).
 
 ## Config keys (`estimation_config`)
-`estimates_enabled, min_pairs, duplicate_window_min, fresh_window_min, history_half_life_days, min_samples, max_spread_min, outlier_k, daily_limit (8), feedback_grace_min, estimate_ttl_min, max_report_age_hours, future_tolerance_min`.
+`estimates_enabled, min_pairs, duplicate_window_min, fresh_window_min, history_half_life_days, min_samples, max_spread_min, outlier_k, daily_limit (8), pilot_daily_limit (60), feedback_daily_limit (30), feedback_grace_min, estimate_ttl_min, max_report_age_hours, future_tolerance_min`.
 
 ## Triggers
 Recompute after each accepted observation (debounced) and on a schedule every 1–2 minutes.

@@ -12,9 +12,9 @@ function requireSupabaseEnvInProd(): Plugin {
       const useMock = env.VITE_USE_MOCK_API ?? process.env.VITE_USE_MOCK_API;
       const url = env.VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
       const key = env.VITE_SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY;
-      if (useMock === 'false' && (!url?.trim() || !key?.trim())) {
+      if (useMock !== 'true' && (!url?.trim() || !key?.trim())) {
         throw new Error(
-          'Production build with VITE_USE_MOCK_API=false requires VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY',
+          'Production build requires VITE_USE_MOCK_API=true or both VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY',
         );
       }
     },

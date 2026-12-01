@@ -19,6 +19,7 @@ export interface ObservationDeps {
   lookupBusByNormalizedName: (norm: string) => Promise<string | null>;
   getConfig: () => Promise<{
     dailyLimit: number;
+    pilotDailyLimit: number;
     futureToleranceMin: number;
     maxReportAgeHours: number;
   }>;
@@ -115,7 +116,7 @@ export function createSubmitObservationHandler(deps: ObservationDeps) {
         p_eligible: eligible,
         p_exclusion_reason: exclusionReason,
         p_validation_version: VALIDATION_VERSION,
-        p_daily_limit: cfg.dailyLimit,
+        p_daily_limit: source === 'pilot' ? cfg.pilotDailyLimit : cfg.dailyLimit,
       });
 
       if (error) {

@@ -71,6 +71,7 @@ Deno.serve((req: Request) => {
       const map = await getConfigMap(client, FN);
       return {
         dailyLimit: map.get('daily_limit') ?? 8,
+        pilotDailyLimit: map.get('pilot_daily_limit') ?? 60,
         futureToleranceMin: map.get('future_tolerance_min') ?? 5,
         maxReportAgeHours: map.get('max_report_age_hours') ?? 12,
       };

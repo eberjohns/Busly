@@ -25,6 +25,8 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+        env:
+          VITE_USE_MOCK_API: 'true'
 
   supabase:
     runs-on: ubuntu-latest

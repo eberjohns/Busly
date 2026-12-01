@@ -122,3 +122,47 @@ Deno.test('submit-observation: 12 concurrent submissions => 8 eligible, 4 over_d
     4,
   );
 });
+
+Deno.test('submit-observation: pilot reports beyond 8 stay eligible when PILOT_CODE is configured', async () => {
+  const pilotCode = Deno.env.get('PILOT_CODE');
+  if (!pilotCode) return;
+  assert(ANON_KEY && SERVICE_KEY, 'SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY required');
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const installationId = `pilot-${crypto.randomUUID()}`;
+  const nowIso = new Date().toISOString();
+  const uuids = Array.from({ length: 10 }, () => crypto.randomUUID());
+
+  for (const id of uuids) {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/submit-observation`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: ANON_KEY,
+      },
+      body: JSON.stringify({
+        client_uuid: id,
+        installation_id: installationId,
+        kind: 'sighting',
+        bus_name: 'KLM Travels',
+        destination: 'vadakke',
+        stop_slug: 'college-front-gate',
+        observed_at: nowIso,
+        already_on_bus: false,
+        pilot_code: pilotCode,
+      }),
+    });
+    assertEquals(res.status, 200);
+  }
+
+  const { data: rows, error } = await admin
+    .from('observations')
+    .select('eligible, source')
+    .in('client_uuid', uuids);
+
+  assertEquals(error, null);
+  assertEquals(rows?.length, 10);
+  assertEquals(rows?.every((r) => r.source === 'pilot' && r.eligible === true), true);
+});
