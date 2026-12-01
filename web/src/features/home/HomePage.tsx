@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiClient } from '../../api/client';
+import { FALLBACK_CATALOGUE } from '../../api/fallbackCatalogue';
 import { getDevScenario } from '../../api/mockApi';
 import type {
   CatalogueResponse,
@@ -510,7 +511,7 @@ export function HomePage() {
 
       <StopPickerSheet
         open={pickerOpen}
-        stops={catalogue?.stops ?? []}
+        stops={(catalogue ?? FALLBACK_CATALOGUE).stops}
         selectedSlug={preferredStop}
         dismissible={preferredStop !== null}
         onSelect={handleSelectStop}

@@ -8,9 +8,9 @@ _Last updated by: engineering team · Phase 2_
 | 0 | Foundation (kit) | ✅ done (kit v2) | – |
 | 1 | Frontend on mock data | ✅ done | #1 |
 | 2 | PWA and offline | ✅ done | #2 |
-| 3 | Supabase ingestion | 🔍 in review | #3 |
-| 4 | Integration, Cloudflare deploy, pilot launch (collect-only) | ⏳ next | |
-| 5 | Estimation v1 (after pilot data) | ⬜ | |
+| 3 | Supabase ingestion | ✅ done | #3 |
+| 4 | Integration, Cloudflare deploy, pilot launch (collect-only) | 🔍 in review | |
+| 5 | Estimation v1 (after pilot data) | ⏳ next | |
 | 6 | Feedback | ⬜ | |
 | 7 | Admin dashboard | ⬜ | |
 | 8 | Hardening and public launch | ⬜ | |
@@ -35,6 +35,7 @@ See `docs/01-decisions.md`. D-15, D-16, D-17, D-21, and D-22 are Locked. Still o
 _none yet_ (Production Lighthouse mobile on Home: Performance 99, Accessibility 100, Best Practices 96, SEO 100.)
 
 ## Parking lot (ideas out of current scope)
+- Revert pilot noindex (`web/public/robots.txt` `Disallow: /` and `X-Robots-Tag: noindex` in `web/public/_headers`) at public launch (Phase 8)
 - Abuse via rotating installation ids
 - "Running late" indicator (needs historical evidence; post-pilot)
 - One-tap "confirm this bus" shortcut beyond the edit pencil

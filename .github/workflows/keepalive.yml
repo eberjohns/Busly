@@ -1,0 +1,17 @@
+name: Supabase Keepalive
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: vars.PROD_SUPABASE_URL != '' && vars.PROD_SUPABASE_ANON_KEY != ''
+    steps:
+      - name: Ping production get-catalogue (queries Postgres tables)
+        run: |
+          curl --fail --silent --show-error \
+            "${{ vars.PROD_SUPABASE_URL }}/functions/v1/get-catalogue" \
+            -H "apikey: ${{ vars.PROD_SUPABASE_ANON_KEY }}" > /dev/null

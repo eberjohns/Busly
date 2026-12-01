@@ -233,4 +233,24 @@ describe('BUSLY Phase 1 & 2 app flows', () => {
     expect(screen.getAllByText('—')).toHaveLength(2);
     vi.useRealTimers();
   });
+
+  it('uses built-in fallback stops when getCatalogue is unreachable and uncached', async () => {
+    vi.spyOn(apiClient, 'getCatalogue').mockRejectedValueOnce(new Error('Offline'));
+    vi.spyOn(apiClient, 'getEstimates').mockResolvedValueOnce({
+      server_time: new Date().toISOString(),
+      generated_at: new Date().toISOString(),
+      tiles: { vadakke: null, shakthan: null },
+      buses: [],
+    });
+
+    render(<App />);
+    expect(await screen.findByText('Where do you board?')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /College Front Gate/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Swapna Stop/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Jilla Hospital Stop/i }),
+    ).toBeInTheDocument();
+  });
 });

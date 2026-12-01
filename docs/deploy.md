@@ -1,21 +1,43 @@
-# Deployment — Cloudflare
+# Deployment — Cloudflare & Supabase
 
 Frontend hosting uses **Cloudflare Workers static assets** (per `D-16`), connected to GitHub.
 
-## Configuration
+## Frontend Configuration
 - **Project root:** `web/`
 - **Build command:** `npm run build`
 - **Build output directory:** `web/dist`
-- **SPA fallback:** `web/wrangler.jsonc` (`assets.directory = "./dist"`, `assets.not_found_handling = "single-page-application"`)
+- **SPA fallback:** `web/wrangler.jsonc` (`assets.directory = "./dist"`, `assets.not_found_handling = "single-page-application"`, `"previews": {}`)
 - **HTTP headers:** `web/public/_headers`
   - `no-cache` for `/index.html`, `/sw.js`, `/manifest.webmanifest`
   - `immutable` (`max-age=31536000`) for `/assets/*`
   - `Permissions-Policy: geolocation=(self)`
-- **Environment variables:** `VITE_*` variables are configured in the Cloudflare dashboard (preview vs production). Server secrets (`SUPABASE_SERVICE_ROLE_KEY`, `INSTALLATION_HASH_PEPPER`, `PILOT_CODE`) live only in Supabase Edge Function secrets.
+  - `X-Robots-Tag: noindex` (during pilot; **revert at public launch** in Phase 8 alongside `web/public/robots.txt`)
 
-## Environments & Commands
-- **Preview (Worker Previews):** Every non-`main` branch deploys via `npx wrangler preview` (inside `web/`). Preview URLs are public and follow `<branch>-busly-web.<account-subdomain>.workers.dev`.
-- **Production:** `main` deploys via `npx wrangler deploy` (inside `web/`).
+## Environments & Variables (Names Only — Never Commit Keys)
+- **Cloudflare Worker Previews** (non-`main` branches, e.g. `npx wrangler preview` → `https://<branch>-busly-web.chembenzz4.workers.dev`, public):
+  - Connected to the **staging** Supabase project.
+  - Cloudflare Preview environment variables:
+    - `VITE_SUPABASE_URL` (staging URL)
+    - `VITE_SUPABASE_ANON_KEY` (staging publishable/anon key)
+    - `VITE_USE_MOCK_API=false`
+    - `VITE_COLLECT_ONLY=true`
+- **Cloudflare Production** (`main` branch, `npx wrangler deploy` → `https://busly-web.chembenzz4.workers.dev`):
+  - Connected to the **production** Supabase project (**no test seed**).
+  - Cloudflare Production environment variables:
+    - `VITE_SUPABASE_URL` (production URL)
+    - `VITE_SUPABASE_ANON_KEY` (production publishable/anon key)
+    - `VITE_USE_MOCK_API=false`
+    - `VITE_COLLECT_ONLY=true`
+- **Supabase Edge Function Secrets** (per environment, via `npx supabase@3.4.0 secrets set`):
+  - `INSTALLATION_HASH_PEPPER` (random 32-byte hex; different per environment)
+  - `PILOT_CODE` (semi-secret pilot code)
+  - `BUSLY_SERVICE_KEY` (optional override if using `sb_secret_...` keys)
+
+## Free-Plan Keepalive (`.github/workflows/keepalive.yml`)
+Supabase's Free Plan pauses projects after 7 days of low **Postgres database activity**. Calling an Edge Function counts as activity **only when the function queries Postgres tables**. `.github/workflows/keepalive.yml` runs daily at `03:00 UTC` and calls production `get-catalogue` (which queries `destinations`, `stops`, `buses`, and `bus_aliases` in Postgres).
+- Required **GitHub Repository Variables** (*Settings → Secrets and variables → Actions → Variables*):
+  - `PROD_SUPABASE_URL`
+  - `PROD_SUPABASE_ANON_KEY`
 
 ## Rollback
 In the Cloudflare dashboard under **Deployments**, select the previous known-good deployment and choose **Rollback to this deployment** (or revert the commit on `main` and let Git-connected builds redeploy).

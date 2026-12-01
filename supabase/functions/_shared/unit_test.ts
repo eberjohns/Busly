@@ -306,3 +306,22 @@ Deno.test('CORS OPTIONS succeeds even when client is missing, POST returns 500, 
     hint: 'check grants',
   }, 403);
 });
+
+Deno.test('shared contract-examples fixtures pass Deno validation', async () => {
+  const obsRaw = JSON.parse(
+    await Deno.readTextFile(
+      new URL('../../../docs/contract-examples/submit-observation.json', import.meta.url),
+    ),
+  ) as Record<string, unknown>;
+  const fbRaw = JSON.parse(
+    await Deno.readTextFile(
+      new URL('../../../docs/contract-examples/submit-feedback.json', import.meta.url),
+    ),
+  ) as Record<string, unknown>;
+
+  const obs = parseObservationPayload(obsRaw);
+  const fb = parseFeedbackPayload(fbRaw);
+  assertEquals(obs?.destination, 'vadakke');
+  assertEquals(obs?.accuracy_m, 25);
+  assertEquals(fb?.response, 'yes');
+});
