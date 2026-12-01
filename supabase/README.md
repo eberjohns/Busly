@@ -41,9 +41,9 @@ user login), `supabase/config.toml` sets `verify_jwt = false` for those three fu
    ```
 4. Run pure unit tests + lint + fmt (CI):
    ```bash
-   deno fmt --check supabase/
-   deno lint supabase/
-   deno test --config supabase/deno.json --allow-env supabase/functions/_shared/unit_test.ts
+   deno fmt --check --config supabase/deno.json supabase/
+   deno lint --config supabase/deno.json supabase/
+   deno test --config supabase/deno.json --allow-env --allow-read supabase/functions/_shared/unit_test.ts
    ```
 5. Run local integration & RLS tests (requires `supabase start` + `functions serve`
    running):

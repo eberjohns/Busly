@@ -126,7 +126,10 @@ Deno.test('submit-observation: 12 concurrent submissions => 8 eligible, 4 over_d
 Deno.test('submit-observation: pilot reports beyond 8 stay eligible when PILOT_CODE is configured', async () => {
   const pilotCode = Deno.env.get('PILOT_CODE');
   if (!pilotCode) return;
-  assert(ANON_KEY && SERVICE_KEY, 'SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY required');
+  assert(
+    ANON_KEY && SERVICE_KEY,
+    'SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY required',
+  );
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
