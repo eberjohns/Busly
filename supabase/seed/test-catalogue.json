@@ -12,25 +12,61 @@
     { "slug": "jilla-hospital-stop", "name": "Jilla Hospital Stop" }
   ],
   "buses": [
-    { "name": "KLM Travels",   "aliases": ["klm", "k l m"],        "destination": "vadakke",  "reliability": 0.9 },
-    { "name": "Town Express",  "aliases": ["town exp", "townexpress"], "destination": "shakthan", "reliability": 0.8 },
-    { "name": "Green Line",    "aliases": ["greenline", "green"],   "destination": "vadakke",  "reliability": 0.85 },
-    { "name": "Test Bus 04",   "aliases": ["tb4"],                  "destination": "shakthan", "reliability": 0.7 },
-    { "name": "Test Bus 05",   "aliases": ["tb5"],                  "destination": "vadakke",  "reliability": 0.6 },
-    { "name": "Test Bus 06",   "aliases": ["tb6"],                  "destination": "shakthan", "reliability": 0.9 }
+    {
+      "name": "KLM Travels",
+      "aliases": ["klm", "k l m"],
+      "destination": "vadakke",
+      "reliability": 0.9
+    },
+    {
+      "name": "Town Express",
+      "aliases": ["town exp", "townexpress"],
+      "destination": "shakthan",
+      "reliability": 0.8
+    },
+    {
+      "name": "Green Line",
+      "aliases": ["greenline", "green"],
+      "destination": "vadakke",
+      "reliability": 0.85
+    },
+    {
+      "name": "Test Bus 04",
+      "aliases": ["tb4"],
+      "destination": "shakthan",
+      "reliability": 0.7
+    },
+    {
+      "name": "Test Bus 05",
+      "aliases": ["tb5"],
+      "destination": "vadakke",
+      "reliability": 0.6
+    },
+    {
+      "name": "Test Bus 06",
+      "aliases": ["tb6"],
+      "destination": "shakthan",
+      "reliability": 0.9
+    }
   ],
   "patterns": {
     "_note": "Typical arrival times at college-front-gate. jitter_sd_min = normal std-dev in minutes. Used only by the synthetic generator.",
     "weekday": {
-      "KLM Travels":  { "times": ["07:35", "08:20", "16:10", "17:05"], "jitter_sd_min": 3 },
-      "Town Express": { "times": ["07:50", "08:40", "16:30", "17:20"], "jitter_sd_min": 4 },
-      "Green Line":   { "times": ["08:00", "12:45", "16:45"],          "jitter_sd_min": 3 },
-      "Test Bus 04":  { "times": ["08:10", "13:05", "17:00"],          "jitter_sd_min": 6 },
-      "Test Bus 05":  { "times": ["08:30", "16:20"],                   "jitter_sd_min": 8 },
-      "Test Bus 06":  { "times": ["07:45", "12:30", "16:55"],          "jitter_sd_min": 3 }
+      "KLM Travels": {
+        "times": ["07:35", "08:20", "16:10", "17:05"],
+        "jitter_sd_min": 3
+      },
+      "Town Express": {
+        "times": ["07:50", "08:40", "16:30", "17:20"],
+        "jitter_sd_min": 4
+      },
+      "Green Line": { "times": ["08:00", "12:45", "16:45"], "jitter_sd_min": 3 },
+      "Test Bus 04": { "times": ["08:10", "13:05", "17:00"], "jitter_sd_min": 6 },
+      "Test Bus 05": { "times": ["08:30", "16:20"], "jitter_sd_min": 8 },
+      "Test Bus 06": { "times": ["07:45", "12:30", "16:55"], "jitter_sd_min": 3 }
     },
     "saturday": {
-      "KLM Travels":  { "times": ["08:00", "13:00"], "jitter_sd_min": 4 },
+      "KLM Travels": { "times": ["08:00", "13:00"], "jitter_sd_min": 4 },
       "Town Express": { "times": ["08:20", "13:20"], "jitter_sd_min": 5 }
     },
     "sunday": {}
