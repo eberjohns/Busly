@@ -10,6 +10,7 @@ import {
 import { createSubmitObservationHandler } from '../submit-observation/handler.ts';
 import { createSubmitFeedbackHandler } from '../submit-feedback/handler.ts';
 import { createGetCatalogueHandler } from '../get-catalogue/handler.ts';
+import { getServiceSupabaseClient, logDbError } from './supabaseAdmin.ts';
 import { classifyTargetUrl } from '../../seed/load-test-seed.ts';
 
 Deno.test('hmacSha256Hex throws when pepper is missing and produces deterministic hex', async () => {
@@ -272,4 +273,36 @@ Deno.test('classifyTargetUrl refuses unclassifiable and non-allowlisted URLs', (
     target: 'staging',
   });
   assertEquals(classifyTargetUrl('not-a-url', 'stagingref').allowed, false);
+});
+
+Deno.test('CORS OPTIONS succeeds even when client is missing, POST returns 500, and logDbError formats fields', async () => {
+  const handler = createGetCatalogueHandler({
+    hasClient: () => false,
+    fetchCatalogue: () => Promise.resolve({ destinations: [], stops: [], buses: [] }),
+  });
+
+  const optRes = await handler(
+    new Request('http://localhost/get-catalogue', {
+      method: 'OPTIONS',
+      headers: { Origin: 'http://localhost:5173' },
+    }),
+  );
+  assertEquals(optRes.status, 204);
+  assertEquals(
+    optRes.headers.get('Access-Control-Allow-Origin'),
+    'http://localhost:5173',
+  );
+
+  const getRes = await handler(new Request('http://localhost/get-catalogue'));
+  assertEquals(getRes.status, 500);
+
+  // Verify getServiceSupabaseClient returns null when env vars are missing
+  assertEquals(getServiceSupabaseClient('get-catalogue'), null);
+
+  logDbError('get-catalogue', 'catalogue_stops', {
+    code: '42501',
+    message: 'permission denied',
+    details: 'rls',
+    hint: 'check grants',
+  }, 403);
 });

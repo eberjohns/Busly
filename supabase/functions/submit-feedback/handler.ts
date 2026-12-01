@@ -3,6 +3,7 @@ import { buildCorsHeaders, jsonResponse, readBoundedJsonBody } from '../_shared/
 import { parseFeedbackPayload } from '../_shared/validation.ts';
 
 export interface FeedbackDeps {
+  hasClient?: () => boolean;
   getPepper: () => string | undefined;
   getDailyLimit: () => Promise<number>;
   ingestFeedback: (params: Record<string, unknown>) => Promise<{
@@ -20,6 +21,9 @@ export function createSubmitFeedbackHandler(deps: FeedbackDeps) {
     }
     if (req.method !== 'POST') {
       return jsonResponse({ ok: false, code: 'invalid_payload' }, 400, origin);
+    }
+    if (deps.hasClient && !deps.hasClient()) {
+      return jsonResponse({ ok: false, code: 'server_error' }, 500, origin);
     }
 
     const pepper = deps.getPepper();

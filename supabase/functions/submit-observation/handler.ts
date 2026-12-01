@@ -10,6 +10,7 @@ import {
 const VALIDATION_VERSION = 'v1';
 
 export interface ObservationDeps {
+  hasClient?: () => boolean;
   getPepper: () => string | undefined;
   getPilotCodeSecret: () => string | undefined;
   nowMs?: () => number;
@@ -33,6 +34,9 @@ export function createSubmitObservationHandler(deps: ObservationDeps) {
     }
     if (req.method !== 'POST') {
       return jsonResponse({ ok: false, code: 'invalid_payload' }, 400, origin);
+    }
+    if (deps.hasClient && !deps.hasClient()) {
+      return jsonResponse({ ok: false, code: 'server_error' }, 500, origin);
     }
 
     const pepper = deps.getPepper();

@@ -43,7 +43,7 @@ user login), `supabase/config.toml` sets `verify_jwt = false` for those three fu
    ```bash
    deno fmt --check supabase/
    deno lint supabase/
-   deno test supabase/functions/_shared/unit_test.ts
+   deno test --config supabase/deno.json --allow-env supabase/functions/_shared/unit_test.ts
    ```
 5. Run local integration & RLS tests (requires `supabase start` + `functions serve`
    running):
@@ -72,6 +72,9 @@ npx supabase@3.4.0 login
 npx supabase@3.4.0 link --project-ref <staging-project-ref>
 npx supabase@3.4.0 db push
 npx supabase@3.4.0 secrets set INSTALLATION_HASH_PEPPER=<your-pepper> PILOT_CODE=<your-pilot-code>
+# Optional override if your project uses the new sb_secret_... keys
+# (secrets starting with SUPABASE_ cannot be set via `secrets set`):
+# npx supabase@3.4.0 secrets set BUSLY_SERVICE_KEY=<your-sb_secret-key>
 npx supabase@3.4.0 functions deploy submit-observation submit-feedback get-catalogue
 ```
 

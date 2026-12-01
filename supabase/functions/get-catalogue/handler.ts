@@ -1,6 +1,7 @@
 import { buildCorsHeaders, jsonResponse } from '../_shared/http.ts';
 
 export interface CatalogueDeps {
+  hasClient?: () => boolean;
   fetchCatalogue: () => Promise<{
     destinations: Array<{ slug: string; name: string }>;
     stops: Array<{ slug: string; name: string }>;
@@ -17,6 +18,9 @@ export function createGetCatalogueHandler(deps: CatalogueDeps) {
     }
     if (req.method !== 'GET') {
       return jsonResponse({ ok: false, code: 'invalid_payload' }, 400, origin);
+    }
+    if (deps.hasClient && !deps.hasClient()) {
+      return jsonResponse({ ok: false, code: 'server_error' }, 500, origin);
     }
 
     try {
