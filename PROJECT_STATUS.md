@@ -8,7 +8,7 @@ _Last updated by: engineering team · Phase 2_
 | 0 | Foundation (kit) | ✅ done (kit v2) | – |
 | 1 | Frontend on mock data | ✅ done | #1 |
 | 2 | PWA and offline | ✅ done | #2 |
-| 3 | Supabase ingestion | 🔍 in review | |
+| 3 | Supabase ingestion | 🔍 in review | #3 |
 | 4 | Integration, Cloudflare deploy, pilot launch (collect-only) | ⏳ next | |
 | 5 | Estimation v1 (after pilot data) | ⬜ | |
 | 6 | Feedback | ⬜ | |

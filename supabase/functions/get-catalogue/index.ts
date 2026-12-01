@@ -1,41 +1,11 @@
-import { buildCorsHeaders, jsonResponse } from '../_shared/http.ts';
 import { getServiceSupabaseClient } from '../_shared/supabaseAdmin.ts';
+import { createGetCatalogueHandler } from './handler.ts';
 
-interface CatalogueDeps {
-  fetchCatalogue: () => Promise<{
-    destinations: Array<{ slug: string; name: string }>;
-    stops: Array<{ slug: string; name: string }>;
-    buses: Array<{ name: string; aliases: string[] }>;
-  }>;
-}
+Deno.serve((req: Request) => {
+  const supabase = getServiceSupabaseClient();
 
-export function createGetCatalogueHandler(deps: CatalogueDeps) {
-  return async (req: Request): Promise<Response> => {
-    const origin = req.headers.get('origin');
-
-    if (req.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: buildCorsHeaders(origin) });
-    }
-    if (req.method !== 'GET') {
-      return jsonResponse({ ok: false, code: 'invalid_payload' }, 400, origin);
-    }
-
-    try {
-      const catalogue = await deps.fetchCatalogue();
-      return jsonResponse(catalogue, 200, origin, {
-        'Cache-Control': 'public, max-age=300, stale-while-revalidate=600',
-      });
-    } catch {
-      console.error(JSON.stringify({ fn: 'get-catalogue', err: 'fetch_failed' }));
-      return jsonResponse({ ok: false, code: 'server_error' }, 500, origin);
-    }
-  };
-}
-
-function makeProdHandler() {
-  return createGetCatalogueHandler({
+  const handler = createGetCatalogueHandler({
     fetchCatalogue: async () => {
-      const supabase = getServiceSupabaseClient();
       const [
         { data: dests, error: dErr },
         { data: stops, error: sErr },
@@ -43,11 +13,9 @@ function makeProdHandler() {
         { data: aliases, error: aErr },
       ] = await Promise.all([
         supabase.from('destinations').select('slug, name').order('id'),
-        supabase
-          .from('stops')
-          .select('slug, name')
-          .eq('active', true)
-          .order('sort_order'),
+        supabase.from('stops').select('slug, name').eq('active', true).order(
+          'sort_order',
+        ),
         supabase
           .from('buses')
           .select('id, canonical_name')
@@ -84,9 +52,6 @@ function makeProdHandler() {
       };
     },
   });
-}
 
-if (import.meta.main) {
-  const handler = makeProdHandler();
-  Deno.serve(handler);
-}
+  return handler(req);
+});

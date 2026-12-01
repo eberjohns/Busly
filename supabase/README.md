@@ -49,11 +49,11 @@ user login), `supabase/config.toml` sets `verify_jwt = false` for those three fu
    running):
    ```bash
    # Export SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY from `npx supabase@3.4.0 status -o env`
-   deno test --allow-net --allow-env supabase/tests/integration_test.ts
+   deno test --config supabase/deno.json --allow-net --allow-env supabase/tests/integration_test.ts
    ```
 6. Optional test seed loader (refuses non-local/non-allowlisted URLs):
    ```bash
-   deno run --allow-env --allow-net --allow-read supabase/seed/load-test-seed.ts
+   deno run --config supabase/deno.json --allow-env --allow-net --allow-read supabase/seed/load-test-seed.ts
    ```
 
 ## Staging Deployment Commands (Run in Your Own Terminal)

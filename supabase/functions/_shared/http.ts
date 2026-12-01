@@ -16,7 +16,7 @@ export function buildCorsHeaders(origin: string | null): Record<string, string> 
   const headers: Record<string, string> = {
     Vary: 'Origin',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, apikey, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, apikey, Authorization, x-client-info',
     'Access-Control-Max-Age': '86400',
   };
   if (origin && isAllowedOrigin(origin)) {

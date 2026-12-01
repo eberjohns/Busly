@@ -7,9 +7,9 @@ import {
   parseObservationPayload,
   sanitiseBusName,
 } from './validation.ts';
-import { createSubmitObservationHandler } from '../submit-observation/index.ts';
-import { createSubmitFeedbackHandler } from '../submit-feedback/index.ts';
-import { createGetCatalogueHandler } from '../get-catalogue/index.ts';
+import { createSubmitObservationHandler } from '../submit-observation/handler.ts';
+import { createSubmitFeedbackHandler } from '../submit-feedback/handler.ts';
+import { createGetCatalogueHandler } from '../get-catalogue/handler.ts';
 import { classifyTargetUrl } from '../../seed/load-test-seed.ts';
 
 Deno.test('hmacSha256Hex throws when pepper is missing and produces deterministic hex', async () => {
