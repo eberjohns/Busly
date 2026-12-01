@@ -1,9 +1,9 @@
 # BUSLY — Pilot Kit & Interim Data Inspection
 
-> **Keep private during Phase 4:** Do **not** share the pilot link or the public URL (`https://busly-web.chembenzz4.workers.dev`) widely until Estimation v1 is enabled in Phase 5. Search indexing is blocked (`robots.txt` `Disallow: /` and `X-Robots-Tag: noindex`) — revert at public launch (Phase 8).
+> **Keep private during Phase 4:** Do **not** share the pilot link or the public URL (`https://busly-web.chembenzz4-ed9.workers.dev`) widely until Estimation v1 is enabled in Phase 5. Search indexing is blocked (`robots.txt` `Disallow: /` and `X-Robots-Tag: noindex`) — revert at public launch (Phase 8).
 
 ## 1. Private Pilot Link & Code Rotation
-- **Pilot link format:** `https://busly-web.chembenzz4.workers.dev/?pilot=<code>` (for staging preview: `https://<branch>-busly-web.chembenzz4.workers.dev/?pilot=<code>`).
+- **Pilot link format:** `https://busly-web.chembenzz4-ed9.workers.dev/?pilot=<code>` (for staging preview: `https://<branch>-busly-web.chembenzz4-ed9.workers.dev/?pilot=<code>`).
 - **One-time setup:** Each pilot member opens the link **once** in their phone browser (and installs to Home Screen if desired). The app stores the code locally and strips `?pilot=` from the address bar. All their reports are tagged `source = 'pilot'` server-side with no visible UI change.
 - **Semi-secret handling:** Treat the pilot code as semi-secret — share only in the pilot group chat, never commit it to git.
 - **Rotating the pilot code:** Update the `PILOT_CODE` secret in Supabase (`npx supabase@3.4.0 secrets set PILOT_CODE=<new-code>`). Existing `source = 'pilot'` rows in `observations` stay tagged; new reports using the old code are stored as `source = 'public'`.
@@ -24,10 +24,10 @@
 
 ## 4. Phone Smoke Test Script (Staging Preview, then Production)
 Run on a real Android phone (Chrome):
-1. **Staging preview first:** Open `https://<branch>-busly-web.chembenzz4.workers.dev/?pilot=<staging-pilot-code>`. Confirm `?pilot=` disappears from the URL, tiles show `"—"`, and list shows `"No buses yet"`. In DevTools (or remote inspect), confirm **zero `get-estimates` requests** in the Network tab.
+1. **Staging preview first:** Open `https://<branch>-busly-web.chembenzz4-ed9.workers.dev/?pilot=<staging-pilot-code>`. Confirm `?pilot=` disappears from the URL, tiles show `"—"`, and list shows `"No buses yet"`. In DevTools (or remote inspect), confirm **zero `get-estimates` requests** in the Network tab.
 2. **Submit online:** Tap **College Front Gate** in the stop picker → **Add bus** → select **Vadakke Stand** → **Submit**. Confirm `"Submitted!"` / `"Thanks, your report is in."` and verify a new row in staging `observations` with `source = 'pilot'`.
 3. **Offline Background Sync:** Enable Airplane Mode, submit another sighting (`"Will send when you're online."`), close the browser, disable Airplane Mode, and confirm the sighting arrives **once** in staging `observations` (no duplicate on reload).
-4. **Production after merge:** Repeat steps 1–3 on `https://busly-web.chembenzz4.workers.dev/?pilot=<prod-pilot-code>` and record results in the PR.
+4. **Production after merge:** Repeat steps 1–3 on `https://busly-web.chembenzz4-ed9.workers.dev/?pilot=<prod-pilot-code>` and record results in the PR.
 
 ## 5. Interim SQL Queries (Supabase Studio → SQL Editor)
 ```sql

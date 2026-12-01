@@ -14,14 +14,14 @@ Frontend hosting uses **Cloudflare Workers static assets** (per `D-16`), connect
   - `X-Robots-Tag: noindex` (during pilot; **revert at public launch** in Phase 8 alongside `web/public/robots.txt`)
 
 ## Environments & Variables (Names Only — Never Commit Keys)
-- **Cloudflare Worker Previews** (non-`main` branches, e.g. `npx wrangler preview` → `https://<branch>-busly-web.chembenzz4.workers.dev`, public):
+- **Cloudflare Worker Previews** (non-`main` branches, e.g. `npx wrangler preview` → `https://<branch>-busly-web.chembenzz4-ed9.workers.dev`, public):
   - Connected to the **staging** Supabase project.
   - Cloudflare Preview environment variables:
     - `VITE_SUPABASE_URL` (staging URL)
     - `VITE_SUPABASE_ANON_KEY` (staging publishable/anon key)
     - `VITE_USE_MOCK_API=false`
     - `VITE_COLLECT_ONLY=true`
-- **Cloudflare Production** (`main` branch, `npx wrangler deploy` → `https://busly-web.chembenzz4.workers.dev`):
+- **Cloudflare Production** (`main` branch, `npx wrangler deploy` → `https://busly-web.chembenzz4-ed9.workers.dev`):
   - Connected to the **production** Supabase project (**no test seed**).
   - Cloudflare Production environment variables:
     - `VITE_SUPABASE_URL` (production URL)
@@ -32,6 +32,11 @@ Frontend hosting uses **Cloudflare Workers static assets** (per `D-16`), connect
   - `INSTALLATION_HASH_PEPPER` (random 32-byte hex; different per environment)
   - `PILOT_CODE` (semi-secret pilot code)
   - `BUSLY_SERVICE_KEY` (optional override if using `sb_secret_...` keys)
+  - `ALLOWED_ORIGINS` (optional comma-separated CORS allow-list of exact `https://...` origins or `https://*-busly-web.<sub>.workers.dev` preview patterns; must be updated whenever the Cloudflare URL or a custom domain changes):
+    ```bash
+    # Staging / Production example
+    npx supabase@3.4.0 secrets set ALLOWED_ORIGINS="https://busly-web.chembenzz4-ed9.workers.dev,https://*-busly-web.chembenzz4-ed9.workers.dev"
+    ```
 
 ## Free-Plan Keepalive (`.github/workflows/keepalive.yml`)
 Supabase's Free Plan pauses projects after 7 days of low **Postgres database activity**. Calling an Edge Function counts as activity **only when the function queries Postgres tables**. `.github/workflows/keepalive.yml` runs daily at `03:00 UTC` and calls production `get-catalogue` (which queries `destinations`, `stops`, `buses`, and `bus_aliases` in Postgres).
