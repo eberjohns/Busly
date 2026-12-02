@@ -1,15 +1,54 @@
 export const MAX_BODY_BYTES = 4096;
 
-const PREVIEW_WORKER_RE = /^https:\/\/[a-z0-9-]+-busly-web\.chembenzz4\.workers\.dev$/i;
 const LOCALHOST_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
-const PROD_WORKER_ORIGIN = 'https://busly-web.chembenzz4.workers.dev';
+const WILDCARD_ENTRY_RE = /^https:\/\/\*-busly-web\.([a-z0-9-]+)\.workers\.dev$/i;
 
-export function isAllowedOrigin(origin: string | null): boolean {
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://busly-web.chembenzz4.workers.dev',
+  'https://*-busly-web.chembenzz4.workers.dev',
+  'https://busly-web.chembenzz4-ed9.workers.dev',
+  'https://*-busly-web.chembenzz4-ed9.workers.dev',
+];
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesOriginRule(origin: string, rule: string): boolean {
+  const trimmed = rule.trim();
+  if (!trimmed.toLowerCase().startsWith('https://')) {
+    return false;
+  }
+
+  const wildcardMatch = trimmed.match(WILDCARD_ENTRY_RE);
+  if (wildcardMatch) {
+    const sub = wildcardMatch[1];
+    const previewRe = new RegExp(
+      `^https://[a-z0-9-]+-busly-web\\.${escapeRegex(sub)}\\.workers\\.dev$`,
+      'i',
+    );
+    return previewRe.test(origin);
+  }
+
+  return origin.toLowerCase() === trimmed.toLowerCase();
+}
+
+export function isAllowedOrigin(
+  origin: string | null,
+  allowedOriginsEnv?: string,
+): boolean {
   if (!origin) return false;
-  if (origin === PROD_WORKER_ORIGIN) return true;
-  if (PREVIEW_WORKER_RE.test(origin)) return true;
   if (LOCALHOST_RE.test(origin)) return true;
-  return false;
+
+  const raw = allowedOriginsEnv !== undefined
+    ? allowedOriginsEnv
+    : Deno.env.get('ALLOWED_ORIGINS');
+
+  const rules = raw && raw.trim().length > 0
+    ? raw.split(',').map((s) => s.trim()).filter(Boolean)
+    : DEFAULT_ALLOWED_ORIGINS;
+
+  return rules.some((rule) => matchesOriginRule(origin, rule));
 }
 
 export function buildCorsHeaders(origin: string | null): Record<string, string> {

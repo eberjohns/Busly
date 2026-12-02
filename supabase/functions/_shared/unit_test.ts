@@ -32,13 +32,47 @@ Deno.test('sanitiseBusName strips control chars and rejects junk', () => {
 });
 
 Deno.test('CORS allow-list and bounded JSON body', async () => {
+  // Default allowed: prod + preview on both chembenzz4-ed9 and chembenzz4
+  assertEquals(isAllowedOrigin('https://busly-web.chembenzz4-ed9.workers.dev'), true);
+  assertEquals(
+    isAllowedOrigin(
+      'https://phase-4-integration-pilot-busly-web.chembenzz4-ed9.workers.dev',
+    ),
+    true,
+  );
   assertEquals(isAllowedOrigin('https://busly-web.chembenzz4.workers.dev'), true);
   assertEquals(
     isAllowedOrigin('https://phase-3-supabase-busly-web.chembenzz4.workers.dev'),
     true,
   );
+
+  // Localhost always allowed (http, any port)
   assertEquals(isAllowedOrigin('http://localhost:5173'), true);
+  assertEquals(isAllowedOrigin('http://127.0.0.1:4173'), true);
+  assertEquals(isAllowedOrigin('http://localhost'), true);
+
+  // Blocked: null, http scheme on non-localhost, lookalike suffix, different subdomain
+  assertEquals(isAllowedOrigin(null), false);
+  assertEquals(isAllowedOrigin('http://busly-web.chembenzz4-ed9.workers.dev'), false);
+  assertEquals(
+    isAllowedOrigin('https://busly-web.chembenzz4-ed9.workers.dev.evil.com'),
+    false,
+  );
+  assertEquals(isAllowedOrigin('https://busly-web.other-sub.workers.dev'), false);
   assertEquals(isAllowedOrigin('https://evil.example.com'), false);
+
+  // Env override works and replaces defaults while keeping localhost
+  const customEnv = 'https://busly.example.com,https://*-busly-web.custom99.workers.dev';
+  assertEquals(isAllowedOrigin('https://busly.example.com', customEnv), true);
+  assertEquals(
+    isAllowedOrigin('https://feat-1-busly-web.custom99.workers.dev', customEnv),
+    true,
+  );
+  assertEquals(
+    isAllowedOrigin('https://busly-web.chembenzz4-ed9.workers.dev', customEnv),
+    false,
+  );
+  assertEquals(isAllowedOrigin('http://localhost:5173', customEnv), true);
 
   const bigBody = JSON.stringify({ pad: 'x'.repeat(5000) });
   const bigReq = new Request('http://localhost/fn', {
